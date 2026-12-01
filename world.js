@@ -185,13 +185,14 @@ export function createAcid(scene, x, z, radius, { min = -5, max = 2, speed = 0.4
   const geometry = new THREE.CircleGeometry(radius, 32);
 
   const material = new THREE.MeshPhysicalMaterial({
-    color: COLORS.swamp,
+     color: 0x748500,
     roughness: 0.1,
-    metalness: 0.1,
-    transmission: 0.6,
-    ior: 1.5,
-    emissive: 0x39FF14,
-    emissiveIntensity: 1.5,
+    metalness: 0.0,
+    ior: 1.333,
+    transmission: 0.8,
+    thickness: 1.0,
+    //ttenuationColor: 0x1e2b18,
+    //attenuationDistance: 2.0,
   });
 
   const circle = new THREE.Mesh(geometry, material);
@@ -254,6 +255,44 @@ export function generatePlants(scene, x, z, item, count = 50, scale = 10, width 
   scene.add(items);
   return items;
 
+}
+
+/* Scatter textured tombstone models across a square cemetery footprint. */
+export function generateTombstones(scene, x, z, item, count = 25, scale = 1, width = 400, depth = 400) {
+  const rand = mulberry32(69);
+  const noise2D = createNoise2D(rand);
+  const loader = new GLTFLoader();
+  const tombstones = new THREE.Group();
+
+  loader.load(item, (gltf) => {
+    const baseTombstone = gltf.scene;
+    tombstones.scale.setScalar(scale);
+
+    for (let i = 0; i < count; i++) {
+      const tombstoneX = x + (rand() - 0.5) * width;
+      const tombstoneZ = z + (rand() - 0.5) * depth;
+      const noiseValue = noise2D(tombstoneX * 0.001, tombstoneZ * 0.001);
+
+      if (noiseValue > 0.1) {
+        const tombstone = baseTombstone.clone(true);
+        tombstone.position.set(
+          tombstoneX,
+          heightAt(tombstoneX, tombstoneZ),
+          tombstoneZ
+        );
+        tombstone.rotation.y = rand() * Math.PI * 2;
+        tombstone.traverse((child) => {
+          if (child.isMesh) child.castShadow = true;
+        });
+        tombstones.add(tombstone);
+      }
+    }
+  }, undefined, (error) => {
+    console.error('Failed to load tombstone model:', error);
+  });
+
+  scene.add(tombstones);
+  return tombstones;
 }
 
 /* Wall of buildings pngs */

@@ -31,6 +31,7 @@ export function cemeteryZone(scene,x,z,width,length) {
     //const walls = createBotanicalWalls(scene,x,z,size / 2) // add to genMap so it accounts for entrance 
     spawnCans(scene, x, z, size, size, 300);
      WORLD.createHills(scene, x, z, size);
+    WORLD.generateTombstones(scene, x, z, 'media/tombstone_cross.gltf', 25, 1, width, length);
 
     return {
         acid,

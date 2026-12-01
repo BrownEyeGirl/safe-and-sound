@@ -119,7 +119,7 @@ const map = generateMap(scene, { seed: 69 });
 
 
 
-//let botanical = botanicalZone(scene, 80, 0, 300); // x, z, radius
+//let botanical = botanicalZone(scene, 80, 0, m0); // x, z, radius
 //let basez = cemeteryZone(scene,300,200)
 
 //loadAnimals(); // load the boids (birds) into the scene. add to animate:  flock.update(); // boids
