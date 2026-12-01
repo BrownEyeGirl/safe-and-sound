@@ -207,7 +207,7 @@ export function createAcid(scene, x, z, radius, { min = -5, max = 2, speed = 0.4
     circle.position.y = mid + amp * Math.sin(t * speed);
   }
 
-  return { mesh: circle, update };
+  return { mesh: circle, radius, update };
 }
 
 

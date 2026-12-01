@@ -199,9 +199,11 @@ export function generateMap(scene, { seed = 69, counts = {} } = {}) {
 
   /* BUILD IT IN THE WORLD */
   const updaters = [];
+  const acidPools = [];
   for (const room of rooms) {
     const zone = BUILD[room.type](scene, room.x, room.z, hw(room));
     if (zone?.update) updaters.push(zone.update);
+    if (zone?.acid) acidPools.push(zone.acid);
   }
 
   // path floors: wide ones sit a hair lower so overlaps at corners don't z-fight (ground is y = 0)
@@ -233,6 +235,7 @@ export function generateMap(scene, { seed = 69, counts = {} } = {}) {
   return {
     rooms,
     paths,
+    acidPools,
     spawn: new THREE.Vector3(base.x, 0, base.z),
     getZoneAt(x, z) {
       return rooms.find((room) => {

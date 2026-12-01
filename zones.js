@@ -23,7 +23,7 @@ function showZoneBounds(scene, x, z, width, depth, color) {
 export function cemeteryZone(scene,x,z,width,length) {
    // WORLD.createGround(scene,x,z,width,length,COLORS.baseFloor)
    // WORLD.cemetaryFloor(scene, x, z)
-    ASSETS.createLamppost(scene,x,z)
+   // ASSETS.createLamppost(scene,x,z)
     showZoneBounds(scene, x, z, width, length, 0xffffff);
 
     const size = 500;
@@ -33,6 +33,7 @@ export function cemeteryZone(scene,x,z,width,length) {
      WORLD.createHills(scene, x, z, size);
 
     return {
+        acid,
         update: (t) => acid.update(t), // runs every frame
     };
 

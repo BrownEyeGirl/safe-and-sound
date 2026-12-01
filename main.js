@@ -238,8 +238,8 @@ let mount_rad = 700
 function animate() {
 
   let mount_rad = 700
-const CYBORG_SPEED = 60; // attempt to move cyborhg
-const PLAYER_SPEED = 30; 
+const CYBORG_SPEED = 30; // attempt to move cyborhg
+const PLAYER_SPEED = 15; 
   const dt = clock.getDelta();
 
   //if(!birdsEyeView) {updatePlayer(player, clock.getDelta());} // move the camera based on held keys (if not on birds eye view development mode)
@@ -252,6 +252,11 @@ const PLAYER_SPEED = 30;
 
     // attemtp to move player and cyborg 
     player.getWorldPosition(playerWorld);
+    const inAcidBelowSurface = map.acidPools.some(({ mesh, radius }) => {
+      const dx = playerWorld.x - mesh.position.x;
+      const dz = playerWorld.z - mesh.position.z;
+      return dx * dx + dz * dz <= radius * radius && playerWorld.y < mesh.position.y;
+    });
 
     const mover = mounted ? cyborg : player; // selects the body that receives movement
     const previousX = mover.position.x; // saves the starting horizontal position
@@ -260,7 +265,8 @@ const PLAYER_SPEED = 30;
       moveMesh(cyborg, dt, CYBORG_SPEED);
       cyborg.position.y = heightAt(cyborg.position.x, cyborg.position.z) + cyborgGroundOffset;
     } else {
-      moveMesh(player, dt, PLAYER_SPEED);
+      const playerSpeed = inAcidBelowSurface ? PLAYER_SPEED / 3 : PLAYER_SPEED;
+      moveMesh(player, dt, playerSpeed);
       //updatePlayer(player, dt, PLAYER_SPEED);
     }
     // keeps the player inside connected zone and hallway footprints
