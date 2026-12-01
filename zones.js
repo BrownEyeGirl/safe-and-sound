@@ -22,7 +22,7 @@ function showZoneBounds(scene, x, z, width, depth, color) {
 /* Cemetery Zone (spawn point) */ 
 export function cemeteryZone(scene,x,z,width,length) {
    // WORLD.createGround(scene,x,z,width,length,COLORS.baseFloor)
-   // WORLD.cemetaryFloor(scene, x, z)
+    WORLD.cemetaryFloor(scene, x, z)
    // ASSETS.createLamppost(scene,x,z)
     showZoneBounds(scene, x, z, width, length, 0xffffff);
 
@@ -31,6 +31,7 @@ export function cemeteryZone(scene,x,z,width,length) {
     //const walls = createBotanicalWalls(scene,x,z,size / 2) // add to genMap so it accounts for entrance 
     spawnCans(scene, x, z, size, size, 300);
      WORLD.createHills(scene, x, z, size);
+    WORLD.loadTrees(scene, x, z, width, length, 100);
     WORLD.generateTombstones(scene, x, z, 'media/tombstone_cross.gltf', 25, 1, width, length);
 
     return {

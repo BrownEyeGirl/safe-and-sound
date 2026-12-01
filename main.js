@@ -97,8 +97,8 @@ let birdsEyeView = false; // toggle for birds eye view camera
 // scene
 scene = new THREE.Scene();
 scene.background = new THREE.Color(COLORS.backgroundFog)
-scene.fog = new THREE.Fog(COLORS.backgroundFog, 0, 600); // new fog, darker, shorter range
-
+scene.fog = new THREE.Fog(COLORS.backgroundFog, 0, 2000); // new fog, darker, shorter range
+scene.fog.density = 0.8;
 
 
 // to see, ambient light 

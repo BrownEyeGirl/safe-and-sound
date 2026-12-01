@@ -57,7 +57,7 @@ export function loadGLTF(path) {
   });
 }
 
-/* Load the cemetery floor GLB; GLTFLoader also loads its embedded textures. */
+/* Load the cemetery model; GLTFLoader also loads its referenced textures. */
 export function cemetaryFloor(scene, x, z) {
   const loader = new GLTFLoader();
   const group = new THREE.Group();
@@ -65,9 +65,8 @@ export function cemetaryFloor(scene, x, z) {
   scene.add(group);
 
   loader.load(
-    'media/cemetaryFloor.glb',
+    new URL('./media/cemetary.gltf', import.meta.url).href,
     (gltf) => {
-      gltf.scene.scale.setScalar(10);
       group.add(gltf.scene);
     },
     undefined,
@@ -75,6 +74,39 @@ export function cemetaryFloor(scene, x, z) {
   );
 
   return group;
+}
+
+/* Place one textured tree 100 units in from each corner of a zone. */
+export function loadTrees(scene, x, z, width, depth, inset = 100) {
+  const loader = new GLTFLoader();
+  const trees = new THREE.Group();
+  const positions = [
+    [x - width / 2 + inset, z - depth / 2 + inset],
+    [x + width / 2 - inset, z - depth / 2 + inset],
+    [x - width / 2 + inset, z + depth / 2 - inset],
+    [x + width / 2 - inset, z + depth / 2 - inset],
+  ];
+
+  loader.load(
+    'media/tree.glb',
+    (gltf) => {
+      positions.forEach(([treeX, treeZ], index) => {
+        const tree = gltf.scene.clone(true);
+        tree.scale.setScalar(30);
+        tree.position.set(treeX, heightAt(treeX, treeZ), treeZ);
+        tree.rotation.y = index * Math.PI / 2;
+        tree.traverse((child) => {
+          if (child.isMesh) child.castShadow = true;
+        });
+        trees.add(tree);
+      });
+    },
+    undefined,
+    (error) => console.error('Failed to load trees:', error)
+  );
+
+  scene.add(trees);
+  return trees;
 }
 
 
