@@ -217,6 +217,7 @@ export function generateMap(scene, { seed = 69, counts = {} } = {}) {
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(r.x1 - r.x0, 2, r.z1 - r.z0), mats[path.width]);
       mesh.position.set((r.x0 + r.x1) / 2, top - 1, (r.z0 + r.z1) / 2);
       mesh.receiveShadow = true;
+      mesh.userData.mapBlueprintSurface = true;
       scene.add(mesh);
 
       const bounds = new THREE.Box3( // bounding box helper for the bounds of each hallway 

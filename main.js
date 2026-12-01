@@ -21,8 +21,8 @@ import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 
 
 // imported functions 
-import { heightAt, getHillMeshes } from './world.js'; // imports terrain helpers
-import { exportHillsToGLB } from './exportHills.js';
+import { heightAt } from './world.js'; // imports terrain helpers
+import { exportMapBlueprintToGLB } from './exportMap.js';
 import { createPlayer, updatePlayer } from './characters/player.js';
 import { renderParticles } from './boids.js';
 import { createCyborg, cyborgHeight, cyborgWidth } from './characters/cyborg.js'; 
@@ -97,7 +97,7 @@ let birdsEyeView = false; // toggle for birds eye view camera
 // scene
 scene = new THREE.Scene();
 scene.background = new THREE.Color(COLORS.backgroundFog)
-//scene.fog = new THREE.Fog(COLORS.backgroundFog, 0, 2000); // new fog, darker, shorter range
+scene.fog = new THREE.Fog(COLORS.backgroundFog, 0, 600); // new fog, darker, shorter range
 
 
 
@@ -142,7 +142,7 @@ const map = generateMap(scene, { seed: 69 });
   document.body.appendChild(renderer.domElement);
 
 
-  /* Sky */ 
+  /* Sky 
 const hdrLoader = new HDRLoader();
 hdrLoader.load('media/sky.hdr', (texture) => {
   // Map the 2:1 image onto a 360° sphere
@@ -151,7 +151,7 @@ hdrLoader.load('media/sky.hdr', (texture) => {
   // Set as visible skybox and scene lighting/reflections
   scene.background = texture;
   scene.environment = null;
-});
+}); */ 
 
 
   camera = new THREE.PerspectiveCamera(105, window.innerWidth / window.innerHeight, 0.4, 5000);
@@ -181,19 +181,14 @@ hdrLoader.load('media/sky.hdr', (texture) => {
   document.body.appendChild(viewToggle);
 
 
-  /* Export Hills Button */
-  const exportHillsButton = document.createElement('button');
-  exportHillsButton.textContent = 'Export Hills GLB';
-  exportHillsButton.style.cssText = 'position:fixed;top:55px;right:10px;z-index:10;padding:10px;cursor:pointer;';
-  exportHillsButton.addEventListener('click', () => {
-    const hillMeshes = getHillMeshes();
-    if (!hillMeshes.length) {
-      console.warn('No hill meshes are available to export.');
-      return;
-    }
-    exportHillsToGLB(hillMeshes, 'botanical-hills.glb');
+  /* Export map blueprint button */
+  const exportMapButton = document.createElement('button');
+  exportMapButton.textContent = 'Export Map Blueprint GLB';
+  exportMapButton.style.cssText = 'position:fixed;top:55px;right:10px;z-index:10;padding:10px;cursor:pointer;';
+  exportMapButton.addEventListener('click', () => {
+    exportMapBlueprintToGLB(scene, 'map-blueprint.glb');
   });
-  document.body.appendChild(exportHillsButton);
+  document.body.appendChild(exportMapButton);
 
   function setBirdsEyeView(enabled) {
     birdsEyeView = enabled;

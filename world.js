@@ -106,11 +106,6 @@ export function cemetaryFloor(scene, x, z) {
 
 /* Hill zones: [x, z, half-size]. filled in by createHills() */
 const HILL_ZONES = [];
-const HILL_MESHES = []; // to export the glb file to use in blender (function getHillMeshes() below, called in main.js)
-
-export function getHillMeshes() {
-  return [...HILL_MESHES];
-}
 
 // Hills only exist inside a zone: full height at the center, fading to flat at the edge
 export function heightAt(x, z) {
@@ -159,7 +154,7 @@ export function createHills(scene, x = 0, z = 0, size = 500, segments = 250) {
   const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true }));
   mesh.position.set(x, 0, z); // vertices are local, so move the patch into place
   mesh.receiveShadow = true;
-  HILL_MESHES.push(mesh);
+  mesh.userData.mapBlueprintSurface = true;
   scene.add(mesh); 
   return mesh;
 }
@@ -171,6 +166,7 @@ export function createGround(scene,x,z,width,length,color=0xB2BEB5) {
   geo.rotateX(-Math.PI / 2);
   const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color }));
   mesh.receiveShadow = true;
+  mesh.userData.mapBlueprintSurface = true;
   mesh.position.y = -0.1; // just under the hills so the two don't flicker
   mesh.position.x = x;
   mesh.position.z = z; 

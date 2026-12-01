@@ -1,16 +1,27 @@
 import * as THREE from 'three';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 
-/** Export one or more hill meshes returned by createHills() as a binary GLB download. */
-export function exportHillsToGLB(meshes, filename = 'perlin-hills.glb') {
+/** Export tagged map ground and hallway surfaces as a binary GLB download. */
+export function exportMapBlueprintToGLB(scene, filename = 'map-blueprint.glb') {
   const exporter = new GLTFExporter();
-  const meshList = Array.isArray(meshes) ? meshes : [meshes];
-  const group = new THREE.Group();
+  const surfaces = new THREE.Group();
+  scene.updateMatrixWorld(true);
 
-  for (const mesh of meshList) group.add(mesh.clone());
+  scene.traverse((object) => {
+    if (!object.isMesh || !object.userData.mapBlueprintSurface) return;
+
+    const surface = object.clone();
+    object.matrixWorld.decompose(surface.position, surface.quaternion, surface.scale);
+    surfaces.add(surface);
+  });
+
+  if (surfaces.children.length === 0) {
+    console.warn('No map surfaces are available to export.');
+    return;
+  }
 
   exporter.parse(
-    group,
+    surfaces,
     (result) => {
       if (!(result instanceof ArrayBuffer)) {
         console.error('GLB export did not return binary data.');
@@ -21,7 +32,6 @@ export function exportHillsToGLB(meshes, filename = 'perlin-hills.glb') {
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      
       link.download = filename;
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
