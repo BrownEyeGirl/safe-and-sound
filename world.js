@@ -12,7 +12,7 @@ import * as COLORS from './style/colors.js';
 import { ImprovedNoise } from 'three/addons/math/ImprovedNoise.js';
 
 const SEED = 69;           // shifts the noise field, so a new seed gives new hills
-const MAX_HEIGHT = 50;     // height of the rolling hills
+const MAX_HEIGHT = 10;     // height of the rolling hills
 const FIELD_RADIUS = 6000; // distance from the center where the ground becomes flat
 
 // Large hills: [x, z, height, radius, flat top radius]
@@ -57,6 +57,26 @@ export function loadGLTF(path) {
   });
 }
 
+/* Load the cemetery floor GLB; GLTFLoader also loads its embedded textures. */
+export function cemetaryFloor(scene, x, z) {
+  const loader = new GLTFLoader();
+  const group = new THREE.Group();
+  group.position.set(x, 0, z);
+  scene.add(group);
+
+  loader.load(
+    'media/cemetaryFloor.glb',
+    (gltf) => {
+      gltf.scene.scale.setScalar(10);
+      group.add(gltf.scene);
+    },
+    undefined,
+    (error) => console.error('Failed to load cemetery floor:', error)
+  );
+
+  return group;
+}
+
 
 // Height added by the big hills at a point
 /*function bigHillsAt(x, z) {
@@ -84,30 +104,34 @@ export function loadGLTF(path) {
 
 
 
-/* Collisions */ 
-/* Hill zones: [x, z, radius]. filled in by createHills() */
+/* Hill zones: [x, z, half-size]. filled in by createHills() */
 const HILL_ZONES = [];
+const HILL_MESHES = []; // to export the glb file to use in blender (function getHillMeshes() below, called in main.js)
+
+export function getHillMeshes() {
+  return [...HILL_MESHES];
+}
 
 // Hills only exist inside a zone: full height at the center, fading to flat at the edge
 export function heightAt(x, z) {
   let fade = 0;
-  for (const [hx, hz, r] of HILL_ZONES) {
-    const t = Math.min(1, Math.hypot(x - hx, z - hz) / r);
-    fade = Math.max(fade, 1 - t * t * (3 - 2 * t)); // smoothstep, 1 at center -> 0 at edge
+  for (const [hx, hz, halfSize] of HILL_ZONES) {
+    const t = Math.min(1, Math.max(Math.abs(x - hx), Math.abs(z - hz)) / halfSize);
+    fade = Math.max(fade, Math.sin(Math.PI * t)); // flat at center and boundary, strongest between them
   }
   if (fade === 0) return 0; // outside every zone: flat ground
 
-  const n = (perlin(x * 0.02, z * 0.04) + 0.05 * perlin(x * 0.02, z * 0.06)) * 0.5;
+  const n = (perlin(x * 0.06, z * 0.12) + 0.05 * perlin(x * 0.06, z * 0.18)) * 0.5;
   return n * fade * MAX_HEIGHT;
 }
 
 
-/* Fun Zone */
-/* create Hills in a circle of radius r at x,z (add with scene.add(createHills(0, 800, 500)) */ 
-export function createHills(scene,x = 0, z = 0, radius = 500, segments = 500) {
-  HILL_ZONES.push([x, z, radius]); // register BEFORE building so heightAt knows about it
+/* Hills in a square centered at x,z */
+export function createHills(scene, x = 0, z = 0, size = 500, segments = 250) {
+  const halfSize = size / 2;
+  HILL_ZONES.push([x, z, halfSize]); // register before building so heightAt knows about it
 
-  const geo = new THREE.RingGeometry(0, radius, 128, segments); // circular, with rows going outward
+  const geo = new THREE.PlaneGeometry(size, size, segments, segments);
   geo.rotateX(-Math.PI / 2); // lay it flat so y is up
 
   const [low, mid, high] = COLORS.hillColors.map((c) => new THREE.Color(c));
@@ -134,6 +158,8 @@ export function createHills(scene,x = 0, z = 0, radius = 500, segments = 500) {
 
   const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true }));
   mesh.position.set(x, 0, z); // vertices are local, so move the patch into place
+  mesh.receiveShadow = true;
+  HILL_MESHES.push(mesh);
   scene.add(mesh); 
   return mesh;
 }
@@ -144,6 +170,7 @@ export function createGround(scene,x,z,width,length,color=0xB2BEB5) {
   const geo = new THREE.PlaneGeometry(width, length);
   geo.rotateX(-Math.PI / 2);
   const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color }));
+  mesh.receiveShadow = true;
   mesh.position.y = -0.1; // just under the hills so the two don't flicker
   mesh.position.x = x;
   mesh.position.z = z; 
@@ -154,7 +181,7 @@ export function createGround(scene,x,z,width,length,color=0xB2BEB5) {
 /* Acid pool that bobs up and down in a sine wave.
    const acid = createAcid(scene, x, z, radius);
    in animate: acid.update(clock.getElapsedTime()); */
-export function createAcid(scene, x, z, radius, { min = 1, max = 10, speed = 0.6 } = {}) {
+export function createAcid(scene, x, z, radius, { min = -5, max = 2, speed = 0.4 } = {}) {
   const geometry = new THREE.CircleGeometry(radius, 32);
 
   const material = new THREE.MeshPhysicalMaterial({
@@ -169,7 +196,7 @@ export function createAcid(scene, x, z, radius, { min = 1, max = 10, speed = 0.6
 
   const circle = new THREE.Mesh(geometry, material);
   circle.rotation.x = -Math.PI / 2;
-  circle.position.set(x, 0.5, z);
+  circle.position.set(x, -10, z);
   scene.add(circle); 
 
   const mid = (max + min) / 2;
@@ -186,33 +213,31 @@ export function createAcid(scene, x, z, radius, { min = 1, max = 10, speed = 0.6
 
 
 /* seeded perlin / simplex ? noise generator for plants */ 
-export function generatePlants(item) { // 
-  const rand = mulberry32(item.seed);
+export function generatePlants(scene, x, z, item, count = 50, scale = 10, width = 2000, depth = 2000) {
+  const rand = mulberry32(69);
   const noise2D = createNoise2D(rand); // generate the perlin noise
   const loader = new GLTFLoader(); // loader for all of the gltf files 
   const items = new THREE.Group();
 
-  loader.load(item.model, function(gltf) {
+  loader.load(item, function(gltf) {
   const baseFlower = gltf.scene;
   //items.add(baseFlower);
     //baseFlower.scale.set(10,10,10); // scale the flower model
-    items.scale.set(item.scale,item.scale,item.scale); 
-
-  const center = 2000;
+    items.scale.setScalar(scale);
 
   // increase this for density
-  for (let i = 0; i < item.count; i++) {
+  for (let i = 0; i < count; i++) {
 
   // square distribution (same every load)
-  const x = (rand() - 0.5) * center + 500;
-  const z = (rand() - 0.5) * center + 1000;
+  const plantX = x + (rand() - 0.5) * width;
+  const plantZ = z + (rand() - 0.5) * depth;
 
   // noise filter (controls clustering)
-  const n = noise2D(x * 0.001, z * 0.001);
+  const n = noise2D(plantX * 0.001, plantZ * 0.001);
 
     if (n > 0.1) { // lower threshold = more flowers, dont generate if on the car
       const flower = baseFlower.clone(true); // 
-      flower.position.set(x, heightAt(x,z)-100, z);
+      flower.position.set(plantX, heightAt(plantX, plantZ) - 100, plantZ);
 
       // variation (makes it look natural)
       //const s = 15 + Math.random() * 10;
@@ -226,6 +251,7 @@ export function generatePlants(item) { //
    
   }
   }); 
+  scene.add(items);
   return items;
 
 }

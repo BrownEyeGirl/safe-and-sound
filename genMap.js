@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mulberry32 } from './world.js';
-import { baseZone, funZone, botanicalZone, finalZone } from './zones.js';
+import { cemeteryZone, funZone, botanicalZone, finalZone } from './zones.js';
 
 /*
   ALGORITHM: tree-based "mission graph" generation + radial (ring) tree layout + rejection sampling.
@@ -44,15 +44,15 @@ const NARROW = 10;  // except the ones leading to botanical zones (Mae only)
 const RING = { fun: 600, botanical: 1000, final: 1300 }; // distance from the base (r)
 const GAP = 80;     // minimum empty space between rooms
 const PATH_GAP = 10;       // minimum empty space between two different hallways
-const EXTEND = 0.5;          // hallways reach this many blocks into each room (1 block = the hallway's width, ensures connection)
+const EXTEND = 0.01;          // hallways reach this many blocks into each room (1 block = the hallway's width, ensures connection)
 const OFFSETS = [0, 0, 0]; // a hallway can leave its parent from the center or a bit to either side
 const LIMIT = 1950; // keep rooms inside the 4000x4000 map with 100 padding on each side
 const TRIES = 200;  // placement attempts per room
 
 const BUILD = { // sets base for building each zone  
-  base:       (scene, x, z)    => baseZone(scene, x, z, SIZES.base[0],SIZES.base[1]),
+  base:       (scene, x, z)    => cemeteryZone(scene, x, z, SIZES.base[0],SIZES.base[1]),
   fun: (scene, x, z)    => funZone(scene, x, z,SIZES.fun[0],SIZES.fun[1]),
-  botanical:  (scene, x, z, r) => botanicalZone(scene, x, z, r), // returns { update }
+  botanical:  (scene, x, z) => botanicalZone(scene, x, z), // returns { update }
   final:      (scene, x, z)    => finalZone(scene, x, z,SIZES.final[0], SIZES.final[1]),
   // danger:     (scene, x, z)    => dangerZone(scene, x, z, SIZES.danger[0], SIZES.danger[1]),
 };
@@ -107,15 +107,15 @@ function routes(p, c, w, off) {
   // L shape: sideways first, then up-down
   if (sideOk && Math.abs(dx) > hw(p) + w && Math.abs(dz0) > hd(c) + w)
     out.push([
-      seg('x', z0, p.x + sx * (hw(p) - ext), c.x + sx * w / 2),
-      seg('z', c.x, z0 + tz * w / 2, c.z - tz * (hd(c) - ext)),
+      seg('x', z0, p.x + sx * (hw(p) - ext), c.x),
+      seg('z', c.x, z0, c.z - tz * (hd(c) - ext)),
     ]);
 
   // L shape: up-down first, then sideways
   if (topOk && Math.abs(dz) > hd(p) + w && Math.abs(dx0) > hw(c) + w)
     out.push([
-      seg('z', x0, p.z + sz * (hd(p) - ext), c.z + sz * w / 2),
-      seg('x', c.z, x0 + tx * w / 2, c.x - tx * (hw(c) - ext)),
+      seg('z', x0, p.z + sz * (hd(p) - ext), c.z),
+      seg('x', c.z, x0, c.x - tx * (hw(c) - ext)),
     ]);
 
   return out;

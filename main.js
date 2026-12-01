@@ -21,7 +21,8 @@ import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 
 
 // imported functions 
-import { heightAt } from './world.js'; // imports the hightAt function, gets Z at specific x,y
+import { heightAt, getHillMeshes } from './world.js'; // imports terrain helpers
+import { exportHillsToGLB } from './exportHills.js';
 import { createPlayer, updatePlayer } from './characters/player.js';
 import { renderParticles } from './boids.js';
 import { createCyborg, cyborgHeight, cyborgWidth } from './characters/cyborg.js'; 
@@ -30,7 +31,7 @@ import { attachCamera, moveMesh } from './cameraControls.js';
 import { Can, checkCanCollection, spawnCans, cans } from './items/cans.js'; 
 //import { Flower, checkFlowerCollection, flowers } from './items/flowers.js'; 
 
-import { baseZone, funZone,botanicalZone } from './zones.js';
+import { cemeteryZone, funZone,botanicalZone } from './zones.js';
 
 
 import * as COLORS from './style/colors.js'; 
@@ -47,19 +48,8 @@ let mounted = false;
 let currentZone = null;
 
 /* Items */ 
-let trees = {
-  scale: 1,
-  seed: 69,
-  count: 50,
-  model: "media/pine_tree_low-poly/scene.gltf",
-}
-
-let dead_trees = {
-  scale: 1.3,
-  seed: 35,
-  count: 10,
-  model: "media/dead_tree/scene.gltf",
-}
+let trees = "media/pine_tree_low-poly/scene.gltf";
+let dead_trees = "media/dead_tree/scene.gltf";
 
 let bando1 = {
   x: -2000,
@@ -110,10 +100,11 @@ scene.background = new THREE.Color(COLORS.backgroundFog)
 //scene.fog = new THREE.Fog(COLORS.backgroundFog, 0, 2000); // new fog, darker, shorter range
 
 
+
 // to see, ambient light 
-const light = new THREE.AmbientLight( COLORS.ambientL, 0.8); // soft white light
-light.distance = 1000; // size of perlin noise snowdrift map 
-scene.add( light );
+//const light = new THREE.AmbientLight( COLORS.ambientL, 0.8); // soft white light
+//light.distance = 1000; // size of perlin noise snowdrift map 
+//scene.add( light );
 
 const sun = new THREE.DirectionalLight(0xffffff, 1);
 sun.position.set(1000, 2000, 100);
@@ -129,7 +120,7 @@ const map = generateMap(scene, { seed: 69 });
 
 
 //let botanical = botanicalZone(scene, 80, 0, 300); // x, z, radius
-//let basez = baseZone(scene,300,200)
+//let basez = cemeteryZone(scene,300,200)
 
 //loadAnimals(); // load the boids (birds) into the scene. add to animate:  flock.update(); // boids
 //loadPlants(); // load the trees into the scene
@@ -151,9 +142,26 @@ const map = generateMap(scene, { seed: 69 });
   document.body.appendChild(renderer.domElement);
 
 
+  /* Sky */ 
+const hdrLoader = new HDRLoader();
+hdrLoader.load('media/sky.hdr', (texture) => {
+  // Map the 2:1 image onto a 360° sphere
+  texture.mapping = THREE.EquirectangularReflectionMapping;
+
+  // Set as visible skybox and scene lighting/reflections
+  scene.background = texture;
+  scene.environment = null;
+});
+
+
   camera = new THREE.PerspectiveCamera(105, window.innerWidth / window.innerHeight, 0.4, 5000);
   cyborg = createCyborg(scene, camera);
   player = createPlayer(scene);
+  player.position.set(
+    map.spawn.x + 100,
+    heightAt(map.spawn.x + 100, map.spawn.z) + 1,
+    map.spawn.z
+  );
   rig = attachCamera(mounted, camera, player);
 
   /* Player Position Display */
@@ -171,6 +179,21 @@ const map = generateMap(scene, { seed: 69 });
   viewCheckbox.addEventListener('change', () => setBirdsEyeView(viewCheckbox.checked));
   viewToggle.append(viewCheckbox, ' Bird’s-eye view');
   document.body.appendChild(viewToggle);
+
+
+  /* Export Hills Button */
+  const exportHillsButton = document.createElement('button');
+  exportHillsButton.textContent = 'Export Hills GLB';
+  exportHillsButton.style.cssText = 'position:fixed;top:55px;right:10px;z-index:10;padding:10px;cursor:pointer;';
+  exportHillsButton.addEventListener('click', () => {
+    const hillMeshes = getHillMeshes();
+    if (!hillMeshes.length) {
+      console.warn('No hill meshes are available to export.');
+      return;
+    }
+    exportHillsToGLB(hillMeshes, 'botanical-hills.glb');
+  });
+  document.body.appendChild(exportHillsButton);
 
   function setBirdsEyeView(enabled) {
     birdsEyeView = enabled;
@@ -320,8 +343,8 @@ scene.add(flock.points);
 }
 
 function loadPlants() {
-  scene.add(generatePlants(trees)); // generate trees
-  scene.add(generatePlants(dead_trees));
+  generatePlants(scene, 500, 1000, trees, 50, 1); // generate trees
+  generatePlants(scene, 500, 1000, dead_trees, 10, 1.3);
 }
 
 

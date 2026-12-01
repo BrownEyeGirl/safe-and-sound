@@ -19,13 +19,25 @@ function showZoneBounds(scene, x, z, width, depth, color) {
 
 
 
-/* Home Base */ 
-export function baseZone(scene,x,z,width,length) {
-    WORLD.createGround(scene,x,z,width,length,COLORS.baseFloor)
+/* Cemetery Zone (spawn point) */ 
+export function cemeteryZone(scene,x,z,width,length) {
+   // WORLD.createGround(scene,x,z,width,length,COLORS.baseFloor)
+   // WORLD.cemetaryFloor(scene, x, z)
     ASSETS.createLamppost(scene,x,z)
     showZoneBounds(scene, x, z, width, length, 0xffffff);
 
+    const size = 500;
+    const acid = WORLD.createAcid(scene, x, z, size / 2); // { mesh, update }
+    //const walls = createBotanicalWalls(scene,x,z,size / 2) // add to genMap so it accounts for entrance 
+    spawnCans(scene, x, z, size, size, 300);
+     WORLD.createHills(scene, x, z, size);
+
+    return {
+        update: (t) => acid.update(t), // runs every frame
+    };
+
 }
+
 
 /* Fun Zone */
 export function funZone(scene,x,z, width, length) {
@@ -34,18 +46,19 @@ export function funZone(scene,x,z, width, length) {
 }
 
 /* Botanical Zone */
-export function botanicalZone(scene, x, z, radius) {
-    // The square is the circle's axis-aligned bounding box.
-    showZoneBounds(scene, x, z, radius * 2, radius * 2, 0x04D9FF);
-    const hills = WORLD.createHills(scene,x,z,radius);
-    const acid = WORLD.createAcid(scene,x, z, radius); // { mesh, update }
-    //const walls = createBotanicalWalls(scene,x,z,radius) // add to genMap so it accounts for entrance 
-    spawnCans(scene, x, z, radius, 300); 
+export function botanicalZone(scene, x, z) {
+    const size = 500;
+    // Botanical terrain and bounds share the same square footprint.
+    showZoneBounds(scene, x, z, size, size, 0x04D9FF);
+    const hills = WORLD.createHills(scene, x, z, size);
+    // const acid = WORLD.createAcid(scene, x, z, size / 2); // { mesh, update }
+    // //const walls = createBotanicalWalls(scene,x,z,size / 2) // add to genMap so it accounts for entrance 
+    // spawnCans(scene, x, z, size, size, 300);
 
 
-    return {
-        update: (t) => acid.update(t), // runs every frame
-    };
+    // return {
+    //     update: (t) => acid.update(t), // runs every frame
+    // };
 }
 
 /* Final Zone */

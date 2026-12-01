@@ -23,7 +23,7 @@ window.addEventListener('keyup', (e) => {
 
 export function createPlayer(scene) {
   const player = new THREE.Mesh(
-    new THREE.BoxGeometry(1, 2, 1),
+    new THREE.BoxGeometry(2, 4, 2),
     new THREE.MeshBasicMaterial({ color: 0xffffff })
   );
   player.position.set(0, 0, 200);

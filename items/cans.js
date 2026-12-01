@@ -58,7 +58,7 @@ export class Can {
 
 
 /* seeded perlin / simplex noise generator for plants */
-export function spawnCans(scene, cx, cz, radius, count) {
+export function spawnCans(scene, cx, cz, width, depth, count) {
   const rand = mulberry32(69); // seeded random, same numbers every load
   const items = new THREE.Group(); // container for all the flowers
   const f = new THREE.Group(); 
@@ -66,19 +66,15 @@ export function spawnCans(scene, cx, cz, radius, count) {
   for (let i = 0; i < count; i++) { // one flower per loop
 
      
-      // random point inside a circle
-      const angle = rand() * Math.PI * 2; // random direction
-      const dist = Math.sqrt(rand()) * radius; // random distance, sqrt keeps it evenly spread
-      const x = cx + Math.cos(angle) * dist; // angle + distance from center -> x
-      const z = cz + Math.sin(angle) * dist; // angle + distance from c -> z
+      // random point inside the square zone
+      const x = cx + (rand() - 0.5) * width;
+      const z = cz + (rand() - 0.5) * depth;
 
-      if(heightAt(x,z) > 5) {
-        const can = new Can(
-                scene,
-                new THREE.Vector3(x, heightAt(x,z), z)
-        );
-        cans.push(can)
-    }
+      const can = new Can(
+        scene,
+        new THREE.Vector3(x, heightAt(x, z), z)
+      );
+      cans.push(can);
     }
 }
 
