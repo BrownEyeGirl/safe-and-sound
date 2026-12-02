@@ -28,8 +28,7 @@ import { renderParticles } from './boids.js';
 import { createCyborg, cyborgHeight, cyborgWidth } from './characters/cyborg.js'; 
 import { attachCamera, moveMesh } from './cameraControls.js';
 
-import { Can, checkCanCollection, spawnCans, cans } from './items/cans.js'; 
-//import { Flower, checkFlowerCollection, flowers } from './items/flowers.js'; 
+import { checkFlowerCollection, flowers } from './items/flowers.js';
 
 import { cemeteryZone, funZone,botanicalZone } from './zones.js';
 
@@ -97,7 +96,7 @@ let birdsEyeView = false; // toggle for birds eye view camera
 // scene
 scene = new THREE.Scene();
 scene.background = new THREE.Color(COLORS.backgroundFog)
-scene.fog = new THREE.Fog(COLORS.backgroundFog, 0, 2000); // new fog, darker, shorter range
+scene.fog = new THREE.Fog(COLORS.backgroundFog, 0, 350); // new fog, darker, shorter range
 scene.fog.density = 0.8;
 
 
@@ -106,7 +105,7 @@ scene.fog.density = 0.8;
 //light.distance = 1000; // size of perlin noise snowdrift map 
 //scene.add( light );
 
-const sun = new THREE.DirectionalLight(0xffffff, 1);
+const sun = new THREE.DirectionalLight(0xCBD3E8, 0.6);
 sun.position.set(1000, 2000, 100);
 sun.castShadow = true; 
 scene.add(sun);
@@ -161,6 +160,11 @@ hdrLoader.load('media/sky.hdr', (texture) => {
     map.spawn.x + 100,
     heightAt(map.spawn.x + 100, map.spawn.z) + 1,
     map.spawn.z
+  );
+  cyborg.position.set(
+    player.position.x - 30,
+    heightAt(player.position.x - 30, player.position.z) + cyborgHeight / 2,
+    player.position.z
   );
   rig = attachCamera(mounted, camera, player);
 
@@ -247,11 +251,7 @@ const PLAYER_SPEED = 15;
 
     // attemtp to move player and cyborg 
     player.getWorldPosition(playerWorld);
-    const inAcidBelowSurface = map.acidPools.some(({ mesh, radius }) => {
-      const dx = playerWorld.x - mesh.position.x;
-      const dz = playerWorld.z - mesh.position.z;
-      return dx * dx + dz * dz <= radius * radius && playerWorld.y < mesh.position.y;
-    });
+    const inAcidBelowSurface = map.isUnderAcid(playerWorld.x, playerWorld.y, playerWorld.z);
 
     const mover = mounted ? cyborg : player; // selects the body that receives movement
     const previousX = mover.position.x; // saves the starting horizontal position
@@ -286,7 +286,8 @@ const PLAYER_SPEED = 15;
     //const t = clock.getElapsedTime();
     //botanical.update(t);
 
-    checkCanCollection(player, cans); 
+    const playerInAcid = map.isUnderAcid(playerWorld.x, playerWorld.y, playerWorld.z);
+    checkFlowerCollection(player, flowers, playerInAcid); 
     map.update(clock.getElapsedTime());
   }
 

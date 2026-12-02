@@ -92,7 +92,7 @@ export function loadTrees(scene, x, z, width, depth, inset = 100) {
     (gltf) => {
       positions.forEach(([treeX, treeZ], index) => {
         const tree = gltf.scene.clone(true);
-        tree.scale.setScalar(30);
+        tree.scale.setScalar(18);
         tree.position.set(treeX, heightAt(treeX, treeZ), treeZ);
         tree.rotation.y = index * Math.PI / 2;
         tree.traverse((child) => {
@@ -406,7 +406,7 @@ export function createCloudAt(scene, x, z, y = 50, s) {
 
 
 /* ZONES */ 
-/* Loads replenish  room with cans and acid 
+/* Loads replenish room with flowers and acid
 in main: 
 let replen;              // top-level, with your other lets
 replen = loadReplen(scene);

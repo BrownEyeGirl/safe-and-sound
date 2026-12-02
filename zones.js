@@ -1,7 +1,7 @@
 /* ZONES OF THE MAP */ 
 
 import * as WORLD from './world.js';
-import {spawnCans, cans } from './items/cans.js'
+import { spawnFlowers } from './items/flowers.js'
 import * as THREE from 'three';
 import * as ASSETS from './assets.js';
 import * as COLORS from './style/colors.js';
@@ -29,7 +29,7 @@ export function cemeteryZone(scene,x,z,width,length) {
     const size = 500;
     const acid = WORLD.createAcid(scene, x, z, size / 2); // { mesh, update }
     //const walls = createBotanicalWalls(scene,x,z,size / 2) // add to genMap so it accounts for entrance 
-    spawnCans(scene, x, z, size, size, 300);
+    spawnFlowers(scene, x, z, size, size, 300);
      WORLD.createHills(scene, x, z, size);
     WORLD.loadTrees(scene, x, z, width, length, 100);
     WORLD.generateTombstones(scene, x, z, 'media/tombstone_cross.gltf', 25, 1, width, length);
@@ -45,6 +45,7 @@ export function cemeteryZone(scene,x,z,width,length) {
 /* Fun Zone */
 export function funZone(scene,x,z, width, length) {
     WORLD.createGround(scene,x,z,width,length,COLORS.funFloor)
+    ASSETS.generateStreetLights(scene, x, z, width, length);
     showZoneBounds(scene, x, z, width, length, 0xff8800);
 }
 
@@ -56,7 +57,7 @@ export function botanicalZone(scene, x, z) {
     const hills = WORLD.createHills(scene, x, z, size);
     // const acid = WORLD.createAcid(scene, x, z, size / 2); // { mesh, update }
     // //const walls = createBotanicalWalls(scene,x,z,size / 2) // add to genMap so it accounts for entrance 
-    // spawnCans(scene, x, z, size, size, 300);
+    // spawnFlowers(scene, x, z, size, size, 300);
 
 
     // return {

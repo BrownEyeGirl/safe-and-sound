@@ -247,6 +247,13 @@ export function generateMap(scene, { seed = 69, counts = {} } = {}) {
           Math.abs(z - room.z) <= hd(room);
       }) ?? null;
     },
+    isUnderAcid(x, y, z) {
+      return acidPools.some(({ mesh, radius }) => {
+        const dx = x - mesh.position.x;
+        const dz = z - mesh.position.z;
+        return dx * dx + dz * dz <= radius * radius && y < mesh.position.y;
+      });
+    },
     canOccupy(x, z) { // checks whether a world position is inside a traversable footprint
       const insideRoom = rooms.some((room) => // checks every room footprint
         Math.abs(x - room.x) <= hw(room) && // checks the room's horizontal bounds

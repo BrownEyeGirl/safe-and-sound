@@ -53,3 +53,23 @@ export function createLamppost(scene, x, z) {
     scene.add(group); // add right away; the model pops in once loaded
     return group;
 }
+
+export function generateStreetLights(scene, x, z, width, depth, spacing = 150) {
+    const columns = Math.max(1, Math.floor(width / spacing));
+    const rows = Math.max(1, Math.floor(depth / spacing));
+    const lights = [];
+    const startX = x - ((columns - 1) * spacing) / 2;
+    const startZ = z - ((rows - 1) * spacing) / 2;
+
+    for (let column = 0; column < columns; column++) {
+        for (let row = 0; row < rows; row++) {
+            lights.push(createLamppost(
+                scene,
+                startX + column * spacing,
+                startZ + row * spacing
+            ));
+        }
+    }
+
+    return lights;
+}
