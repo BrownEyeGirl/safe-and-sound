@@ -95,9 +95,9 @@ let birdsEyeView = false; // toggle for birds eye view camera
 
 // scene
 scene = new THREE.Scene();
-scene.background = new THREE.Color(COLORS.backgroundFog)
-scene.fog = new THREE.Fog(COLORS.backgroundFog, 0, 2200);
-scene.fog.density = 0.8;
+scene.background = new THREE.Color(0xF4E98C);
+scene.fog = null;
+let fogHasComeIn = false;
 
 
 // to see, ambient light 
@@ -163,7 +163,7 @@ hdrLoader.load('media/sky.hdr', (texture) => {
   texture.mapping = THREE.EquirectangularReflectionMapping;
 
   // Set as visible skybox and scene lighting/reflections
-  scene.background = texture;
+  if (!fogHasComeIn) scene.background = texture;
   scene.environment = null;
 });  
 
@@ -244,6 +244,13 @@ const MAX = 10;
 const mid = (MAX + MIN) / 2;   // 10.5
 const amp = (MAX - MIN) / 2;   // 9.5
 const speed = 0.6; */              // radians per second
+
+setTimeout(() => {
+  fogHasComeIn = true;
+  const fogColor = new THREE.Color(COLORS.backgroundFog);
+  scene.background = fogColor.clone();
+  scene.fog = new THREE.Fog(fogColor, 0, 2200);
+}, 10000);
 
 animate()
 // check if mounted 
