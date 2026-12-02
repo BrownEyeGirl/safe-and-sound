@@ -25,6 +25,10 @@ import { cemeteryZone, funZone, botanicalZone, finalZone } from './zones.js';
 const texture = new THREE.TextureLoader().load('/media/facade.png');
 texture.wrapS = THREE.RepeatWrapping;
 texture.wrapT = THREE.RepeatWrapping;
+const roadTexture = new THREE.TextureLoader().load('/media/road.png');
+roadTexture.wrapS = THREE.RepeatWrapping;
+roadTexture.wrapT = THREE.RepeatWrapping;
+roadTexture.colorSpace = THREE.SRGBColorSpace;
 
 // HOW MANY OF EACH (override: generateMap(scene, { counts: { fun: 6, final: 3 } }))
 const DEFAULT_COUNTS = { fun: 1, botanical: 2, final: 1 };
@@ -208,13 +212,28 @@ export function generateMap(scene, { seed = 69, counts = {} } = {}) {
 
   // path floors: wide ones sit a hair lower so overlaps at corners don't z-fight (ground is y = 0)
   const mats = {
-    [WIDE]:   new THREE.MeshStandardMaterial({ color: 0x7d8087, roughness: 0.9 }), // hallway ground colours
+    [WIDE]:   new THREE.MeshStandardMaterial({ color: 0x7d8087, roughness: 0.9 }),
     [NARROW]: new THREE.MeshStandardMaterial({ color: 0x5f7f5a, roughness: 0.9 }),
   };
   for (const path of paths) {
     const top = path.width === WIDE ? 0.1 : 0.2;
     for (const r of path.rects) {
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(r.x1 - r.x0, 2, r.z1 - r.z0), mats[path.width]);
+      const sizeX = r.x1 - r.x0;
+      const sizeZ = r.z1 - r.z0;
+      const geometry = new THREE.BoxGeometry(sizeX, 2, sizeZ);
+      let material = mats[path.width];
+
+      if (path.width === WIDE) {
+        const repeatedRoad = roadTexture.clone();
+        repeatedRoad.repeat.set(sizeX / WIDE, sizeZ / WIDE);
+        repeatedRoad.needsUpdate = true;
+        const roadTop = new THREE.MeshStandardMaterial({ map: repeatedRoad, roughness: 0.9 });
+        const roadSide = mats[WIDE];
+        // BoxGeometry material order: +X, -X, +Y (top), -Y, +Z, -Z.
+        material = [roadSide, roadSide, roadTop, roadSide, roadSide, roadSide];
+      }
+
+      const mesh = new THREE.Mesh(geometry, material);
       mesh.position.set((r.x0 + r.x1) / 2, top - 1, (r.z0 + r.z1) / 2);
       mesh.receiveShadow = true;
       mesh.userData.mapBlueprintSurface = true;

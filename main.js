@@ -95,9 +95,17 @@ let birdsEyeView = false; // toggle for birds eye view camera
 
 // scene
 scene = new THREE.Scene();
+// begin with a warm, clear sky before the fog appears
 scene.background = new THREE.Color(0xF4E98C);
 scene.fog = null;
+// track the delay and fade progress
 let fogHasComeIn = false;
+let fogDelayElapsed = 0;
+let fogTransitionElapsed = 0;
+// blend from warm yellow to dark blue-gray
+const fogTransitionStart = new THREE.Color(0xF4E98C);
+const fogTransitionEnd = new THREE.Color(0x333666);
+const sunTransitionEnd = new THREE.Color(0x8FB8FF);
 
 
 // to see, ambient light 
@@ -105,7 +113,7 @@ let fogHasComeIn = false;
 //light.distance = 1000; // size of perlin noise snowdrift map 
 //scene.add( light );
 
-const sun = new THREE.DirectionalLight(0xFFC17D, 2.2);
+const sun = new THREE.DirectionalLight(0xF4E98C, 2.2);
 sun.position.set(1400, 500, 200);
 sun.castShadow = true; 
 sun.shadow.mapSize.set(4096, 4096);
@@ -245,13 +253,6 @@ const mid = (MAX + MIN) / 2;   // 10.5
 const amp = (MAX - MIN) / 2;   // 9.5
 const speed = 0.6; */              // radians per second
 
-setTimeout(() => {
-  fogHasComeIn = true;
-  const fogColor = new THREE.Color(COLORS.backgroundFog);
-  scene.background = fogColor.clone();
-  scene.fog = new THREE.Fog(fogColor, 0, 2200);
-}, 10000);
-
 animate()
 // check if mounted 
 let mount_rad = 700
@@ -262,6 +263,27 @@ function animate() {
 const CYBORG_SPEED = 30; // attempt to move cyborhg
 const PLAYER_SPEED = 15; 
   const dt = clock.getDelta();
+
+  // wait ten seconds before enabling fog
+  if (!fogHasComeIn) {
+    fogDelayElapsed += dt;
+    if (fogDelayElapsed >= 10) {
+      fogHasComeIn = true;
+      scene.background = fogTransitionStart.clone();
+      scene.fog = new THREE.Fog(fogTransitionStart, 0, 2200);
+    }
+  }
+
+  // fade the background and fog to the target color over two seconds
+  if (fogHasComeIn && fogTransitionElapsed < 2) {
+    fogTransitionElapsed = Math.min(2, fogTransitionElapsed + dt);
+    const progress = fogTransitionElapsed / 2;
+    const color = fogTransitionStart.clone().lerp(fogTransitionEnd, progress);
+    scene.background.copy(color);
+    scene.fog.color.copy(color);
+    sun.color.copy(fogTransitionStart).lerp(sunTransitionEnd, progress);
+    scene.fog.far = THREE.MathUtils.lerp(2200, 350, progress);
+  }
 
   //if(!birdsEyeView) {updatePlayer(player, clock.getDelta());} // move the camera based on held keys (if not on birds eye view development mode)
   if(!birdsEyeView) {
