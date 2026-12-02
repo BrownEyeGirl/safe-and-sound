@@ -96,7 +96,7 @@ let birdsEyeView = false; // toggle for birds eye view camera
 // scene
 scene = new THREE.Scene();
 scene.background = new THREE.Color(COLORS.backgroundFog)
-scene.fog = new THREE.Fog(COLORS.backgroundFog, 0, 350); // new fog, darker, shorter range
+scene.fog = new THREE.Fog(COLORS.backgroundFog, 0, 2200);
 scene.fog.density = 0.8;
 
 
@@ -105,10 +105,24 @@ scene.fog.density = 0.8;
 //light.distance = 1000; // size of perlin noise snowdrift map 
 //scene.add( light );
 
-const sun = new THREE.DirectionalLight(0xCBD3E8, 0.6);
-sun.position.set(1000, 2000, 100);
+const sun = new THREE.DirectionalLight(0xFFC17D, 2.2);
+sun.position.set(1400, 500, 200);
 sun.castShadow = true; 
+sun.shadow.mapSize.set(4096, 4096);
+sun.shadow.camera.left = -2400;
+sun.shadow.camera.right = 2400;
+sun.shadow.camera.top = 2400;
+sun.shadow.camera.bottom = -2400;
+sun.shadow.camera.near = 1;
+sun.shadow.camera.far = 6000;
+sun.shadow.camera.updateProjectionMatrix();
+sun.shadow.bias = -0.0001;
+sun.shadow.normalBias = 0.02;
+sun.shadow.radius = 0;
 scene.add(sun);
+
+const sunriseFill = new THREE.HemisphereLight(0xFFE4BE, 0x6D5038, 0.8);
+scene.add(sunriseFill);
 
 
 import { generateMap } from './genMap.js';
@@ -138,10 +152,11 @@ const map = generateMap(scene, { seed: 69 });
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.toneMapping = THREE.NoToneMapping; // try to make corners invisible
   renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   document.body.appendChild(renderer.domElement);
 
 
-  /* Sky 
+  /* Sky  */
 const hdrLoader = new HDRLoader();
 hdrLoader.load('media/sky.hdr', (texture) => {
   // Map the 2:1 image onto a 360° sphere
@@ -150,7 +165,7 @@ hdrLoader.load('media/sky.hdr', (texture) => {
   // Set as visible skybox and scene lighting/reflections
   scene.background = texture;
   scene.environment = null;
-}); */ 
+});  
 
 
   camera = new THREE.PerspectiveCamera(105, window.innerWidth / window.innerHeight, 0.4, 5000);

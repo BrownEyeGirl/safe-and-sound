@@ -67,6 +67,12 @@ export function cemetaryFloor(scene, x, z) {
   loader.load(
     new URL('./media/cemetary.gltf', import.meta.url).href,
     (gltf) => {
+      gltf.scene.traverse((child) => {
+        if (child.isMesh) {
+          child.castShadow = true;
+          child.receiveShadow = true;
+        }
+      });
       group.add(gltf.scene);
     },
     undefined,
@@ -209,7 +215,7 @@ export function createGround(scene,x,z,width,length,color=0xB2BEB5) {
 /* Acid pool that bobs up and down in a sine wave.
    const acid = createAcid(scene, x, z, radius);
    in animate: acid.update(clock.getElapsedTime()); */
-export function createAcid(scene, x, z, radius, { min = -5, max = 2, speed = 0.4 } = {}) {
+export function createAcid(scene, x, z, radius, { min = -0.5, max = 0.5, speed = 0.4 } = {}) {
   const geometry = new THREE.CircleGeometry(radius, 32);
 
   const material = new THREE.MeshPhysicalMaterial({
@@ -285,35 +291,36 @@ export function generatePlants(scene, x, z, item, count = 50, scale = 10, width 
 
 }
 
-/* Scatter textured tombstone models across a square cemetery footprint. */
+/* Place textured tombstone models in a grid across the cemetery footprint. */
 export function generateTombstones(scene, x, z, item, count = 25, scale = 1, width = 400, depth = 400) {
   const rand = mulberry32(69);
-  const noise2D = createNoise2D(rand);
   const loader = new GLTFLoader();
   const tombstones = new THREE.Group();
 
   loader.load(item, (gltf) => {
     const baseTombstone = gltf.scene;
     tombstones.scale.setScalar(scale);
+    const columns = Math.ceil(Math.sqrt(count * width / depth));
+    const rows = Math.ceil(count / columns);
+    const cellWidth = width / columns;
+    const cellDepth = depth / rows;
 
     for (let i = 0; i < count; i++) {
-      const tombstoneX = x + (rand() - 0.5) * width;
-      const tombstoneZ = z + (rand() - 0.5) * depth;
-      const noiseValue = noise2D(tombstoneX * 0.001, tombstoneZ * 0.001);
-
-      if (noiseValue > 0.1) {
-        const tombstone = baseTombstone.clone(true);
-        tombstone.position.set(
-          tombstoneX,
-          heightAt(tombstoneX, tombstoneZ),
-          tombstoneZ
-        );
-        tombstone.rotation.y = rand() * Math.PI * 2;
-        tombstone.traverse((child) => {
-          if (child.isMesh) child.castShadow = true;
-        });
-        tombstones.add(tombstone);
-      }
+      const column = i % columns;
+      const row = Math.floor(i / columns);
+      const tombstoneX = x - width / 2 + (column + 0.5) * cellWidth;
+      const tombstoneZ = z - depth / 2 + (row + 0.5) * cellDepth;
+      const tombstone = baseTombstone.clone(true);
+      tombstone.position.set(
+        tombstoneX,
+        heightAt(tombstoneX, tombstoneZ),
+        tombstoneZ
+      );
+      tombstone.rotation.y = rand() * Math.PI * 2;
+      tombstone.traverse((child) => {
+        if (child.isMesh) child.castShadow = true;
+      });
+      tombstones.add(tombstone);
     }
   }, undefined, (error) => {
     console.error('Failed to load tombstone model:', error);

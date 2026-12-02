@@ -26,6 +26,8 @@ export function createLamppost(scene, x, z) {
         // make materials respond to light
         b.traverse((child) => {
             if (child.isMesh) {
+                child.castShadow = true;
+                child.receiveShadow = true;
                 child.material = new THREE.MeshLambertMaterial({
                     map: child.material.map,
                     color: child.material.color,
