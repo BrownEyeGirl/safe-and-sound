@@ -98,9 +98,8 @@ scene = new THREE.Scene();
 // begin with a warm, clear sky before the fog appears
 scene.background = new THREE.Color(0xF4E98C);
 scene.fog = null;
-// track the delay and fade progress
+// track whether the transition started and its fade progress
 let fogHasComeIn = false;
-let fogDelayElapsed = 0;
 let fogTransitionElapsed = 0;
 // blend from warm yellow to dark blue-gray
 const fogTransitionStart = new THREE.Color(0xF4E98C);
@@ -264,14 +263,12 @@ const CYBORG_SPEED = 30; // attempt to move cyborhg
 const PLAYER_SPEED = 15; 
   const dt = clock.getDelta();
 
-  // wait ten seconds before enabling fog
-  if (!fogHasComeIn) {
-    fogDelayElapsed += dt;
-    if (fogDelayElapsed >= 10) {
-      fogHasComeIn = true;
-      scene.background = fogTransitionStart.clone();
-      scene.fog = new THREE.Fog(fogTransitionStart, 0, 2200);
-    }
+  // start the sky and fog transition after two flowers are collected
+  const collectedFlowerCount = flowers.filter((flower) => flower.collected).length;
+  if (!fogHasComeIn && collectedFlowerCount >= 2) {
+    fogHasComeIn = true;
+    scene.background = fogTransitionStart.clone();
+    scene.fog = new THREE.Fog(fogTransitionStart, 0, 2200);
   }
 
   // fade the background and fog to the target color over two seconds
@@ -287,10 +284,6 @@ const PLAYER_SPEED = 15;
 
   //if(!birdsEyeView) {updatePlayer(player, clock.getDelta());} // move the camera based on held keys (if not on birds eye view development mode)
   if(!birdsEyeView) {
-    loc.textContent = 
-    `x: ${player.position.x.toFixed(1)} \n
-    z: ${player.position.z.toFixed(1)} \n
-    y: ${player.position.y.toFixed(1)}`; // players location rounded to nearest int
     //sky.position.copy(player.position);
 
     // attemtp to move player and cyborg 
@@ -332,6 +325,8 @@ const PLAYER_SPEED = 15;
 
     const playerInAcid = map.isUnderAcid(playerWorld.x, playerWorld.y, playerWorld.z);
     checkFlowerCollection(player, flowers, playerInAcid); 
+    const collectedCount = flowers.filter((flower) => flower.collected).length;
+    loc.textContent = `x: ${playerWorld.x.toFixed(1)}\nz: ${playerWorld.z.toFixed(1)}\ny: ${playerWorld.y.toFixed(1)}\nflowers: ${collectedCount}`;
     map.update(clock.getElapsedTime());
   }
 

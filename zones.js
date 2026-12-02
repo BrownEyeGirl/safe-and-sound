@@ -32,7 +32,7 @@ export function cemeteryZone(scene,x,z,width,length) {
     spawnFlowers(scene, x, z, size, size, 300);
      WORLD.createHills(scene, x, z, size);
     WORLD.loadTrees(scene, x, z, width, length, 100);
-    WORLD.generateTombstones(scene, x, z, 'media/tombstone_cross.gltf', 25, 1, width, length);
+    WORLD.generateTombstones(scene, x, z, 25, 1, width, length);
 
     return {
         acid,

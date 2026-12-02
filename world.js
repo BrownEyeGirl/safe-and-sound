@@ -291,14 +291,18 @@ export function generatePlants(scene, x, z, item, count = 50, scale = 10, width 
 
 }
 
-/* Place textured tombstone models in a grid across the cemetery footprint. */
-export function generateTombstones(scene, x, z, item, count = 25, scale = 1, width = 400, depth = 400) {
-  const rand = mulberry32(69);
+/* Place randomly chosen tombstone models in an aligned grid. */
+export function generateTombstones(scene, x, z, count = 25, scale = 1, width = 400, depth = 400) {
   const loader = new GLTFLoader();
   const tombstones = new THREE.Group();
+  const modelPaths = [
+    'media/tombstone_cross.gltf',
+    'media/tombstone_point.gltf',
+    'media/tombstone_round.gltf',
+  ];
 
-  loader.load(item, (gltf) => {
-    const baseTombstone = gltf.scene;
+  Promise.all(modelPaths.map((path) => loader.loadAsync(path))).then((gltfs) => {
+    const models = gltfs.map((gltf) => gltf.scene);
     tombstones.scale.setScalar(scale);
     const columns = Math.ceil(Math.sqrt(count * width / depth));
     const rows = Math.ceil(count / columns);
@@ -310,19 +314,20 @@ export function generateTombstones(scene, x, z, item, count = 25, scale = 1, wid
       const row = Math.floor(i / columns);
       const tombstoneX = x - width / 2 + (column + 0.5) * cellWidth;
       const tombstoneZ = z - depth / 2 + (row + 0.5) * cellDepth;
-      const tombstone = baseTombstone.clone(true);
+      const model = models[Math.floor(Math.random() * models.length)];
+      const tombstone = model.clone(true);
       tombstone.position.set(
         tombstoneX,
         heightAt(tombstoneX, tombstoneZ),
         tombstoneZ
       );
-      tombstone.rotation.y = rand() * Math.PI * 2;
+      tombstone.rotation.y = 0;
       tombstone.traverse((child) => {
         if (child.isMesh) child.castShadow = true;
       });
       tombstones.add(tombstone);
     }
-  }, undefined, (error) => {
+  }).catch((error) => {
     console.error('Failed to load tombstone model:', error);
   });
 
