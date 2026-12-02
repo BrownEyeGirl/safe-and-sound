@@ -195,6 +195,30 @@ hdrLoader.load('media/sky.hdr', (texture) => {
   loc.id = "info";
   document.body.appendChild(loc);
 
+  // show the opening dialogue and advance it with space
+  const dialogue = document.createElement('div');
+  dialogue.id = 'dialogue';
+  let dialogueStep = 0;
+  dialogue.textContent = "Hello Mae. You've woken up finally, it seems you are the last one here...\n\npress space to continue";
+  document.body.appendChild(dialogue);
+
+  document.addEventListener('keydown', (event) => {
+    if (event.code !== 'Space' || event.repeat || !dialogue.isConnected) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+
+    if (dialogueStep === 0) {
+      dialogueStep = 1;
+      dialogue.textContent = 'I am a cyborg, but I’m a little down, maybe some flowers will cheer me up\n\npress space to continue';
+    } else if (dialogueStep === 1) {
+      dialogueStep = 2;
+      dialogue.textContent = "but watch out for that swamp water.. I'm not sure if its human-friendly\n\npress space to close";
+    } else {
+      dialogue.classList.add('dialogue-fade-out');
+      setTimeout(() => dialogue.remove(), 600);
+    }
+  });
+
   /* Bird's-eye view toggle */
   const viewToggle = document.createElement('label');
   viewToggle.style.cssText = 'position:fixed;top:10px;right:10px;z-index:10;padding:10px;background:rgba(0,0,0,0.8);color:white;font:16px sans-serif;cursor:pointer;';
@@ -327,7 +351,7 @@ const PLAYER_SPEED = 15;
     checkFlowerCollection(player, flowers, playerInAcid); 
     const collectedCount = flowers.filter((flower) => flower.collected).length;
     loc.textContent = `x: ${playerWorld.x.toFixed(1)}\nz: ${playerWorld.z.toFixed(1)}\ny: ${playerWorld.y.toFixed(1)}\nflowers: ${collectedCount}`;
-    map.update(clock.getElapsedTime());
+    map.update(clock.getElapsedTime(), collectedFlowerCount);
   }
 
   //zones.update(clock.getElapsedTime());
@@ -445,6 +469,8 @@ window.addEventListener('keydown', (e) => {
   if (birdsEyeView || e.code !== 'Space' || e.repeat) return;  // only allow mounting in player view
 
   if (!mounted) {
+    const collectedFlowerCount = flowers.filter((flower) => flower.collected).length;
+    if (collectedFlowerCount <= 1) return; // need 10 flowers to mount the cyborg
     if (player.position.distanceTo(cyborg.position) > mount_rad) return;
     mount();
   } else {

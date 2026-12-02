@@ -292,7 +292,7 @@ export function generatePlants(scene, x, z, item, count = 50, scale = 10, width 
 }
 
 /* Place randomly chosen tombstone models in an aligned grid. */
-export function generateTombstones(scene, x, z, count = 25, scale = 1, width = 400, depth = 400) {
+export function generateTombstones(scene, x, z, count = 100, scale = 0.5, width = 400, depth = 400) {
   const loader = new GLTFLoader();
   const tombstones = new THREE.Group();
   const modelPaths = [
@@ -303,7 +303,6 @@ export function generateTombstones(scene, x, z, count = 25, scale = 1, width = 4
 
   Promise.all(modelPaths.map((path) => loader.loadAsync(path))).then((gltfs) => {
     const models = gltfs.map((gltf) => gltf.scene);
-    tombstones.scale.setScalar(scale);
     const columns = Math.ceil(Math.sqrt(count * width / depth));
     const rows = Math.ceil(count / columns);
     const cellWidth = width / columns;
@@ -314,17 +313,23 @@ export function generateTombstones(scene, x, z, count = 25, scale = 1, width = 4
       const row = Math.floor(i / columns);
       const tombstoneX = x - width / 2 + (column + 0.5) * cellWidth;
       const tombstoneZ = z - depth / 2 + (row + 0.5) * cellDepth;
-      const model = models[Math.floor(Math.random() * models.length)];
-      const tombstone = model.clone(true);
-      tombstone.position.set(
-        tombstoneX,
-        heightAt(tombstoneX, tombstoneZ),
-        tombstoneZ
-      );
-      tombstone.rotation.y = 0;
-      tombstone.traverse((child) => {
+      const model = models[Math.floor(Math.random() * models.length)].clone(true);
+      model.scale.multiplyScalar(scale);
+      model.updateMatrixWorld(true);
+      const bounds = new THREE.Box3().setFromObject(model);
+      const centerX = (bounds.min.x + bounds.max.x) / 2;
+      const centerZ = (bounds.min.z + bounds.max.z) / 2;
+
+      // center each model in its grid cell and rest its base on the terrain
+      model.position.set(-centerX, -bounds.min.y, -centerZ);
+      model.rotation.y = 0;
+      model.traverse((child) => {
         if (child.isMesh) child.castShadow = true;
       });
+
+      const tombstone = new THREE.Group();
+      tombstone.position.set(tombstoneX, heightAt(tombstoneX, tombstoneZ), tombstoneZ);
+      tombstone.add(model);
       tombstones.add(tombstone);
     }
   }).catch((error) => {

@@ -3,6 +3,8 @@
 import * as WORLD from './world.js';
 import { spawnFlowers } from './items/flowers.js'
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { renderParticles } from './boids.js';
 import * as ASSETS from './assets.js';
 import * as COLORS from './style/colors.js';
 
@@ -29,14 +31,17 @@ export function cemeteryZone(scene,x,z,width,length) {
     const size = 500;
     const acid = WORLD.createAcid(scene, x, z, size / 2); // { mesh, update }
     //const walls = createBotanicalWalls(scene,x,z,size / 2) // add to genMap so it accounts for entrance 
-    spawnFlowers(scene, x, z, size, size, 300);
+    spawnFlowers(scene, x, z, size, size, 100);
      WORLD.createHills(scene, x, z, size);
     WORLD.loadTrees(scene, x, z, width, length, 100);
-    WORLD.generateTombstones(scene, x, z, 25, 1, width, length);
+    WORLD.generateTombstones(scene, x, z, 100, 0.5, width, length);
 
     return {
         acid,
-        update: (t) => acid.update(t), // runs every frame
+        update: (t, flowersCollected) => {
+            // animate acid after two flowers are collected
+            if (flowersCollected >= 2) acid.update(t);
+        },
     };
 
 }
@@ -47,6 +52,50 @@ export function funZone(scene,x,z, width, length) {
     WORLD.createGround(scene,x,z,width,length,COLORS.funFloor)
     ASSETS.generateStreetLights(scene, x, z, width, length);
     showZoneBounds(scene, x, z, width, length, 0xff8800);
+
+    const dumpsterLoader = new GLTFLoader();
+    const dumpsterPositions = [
+        [x - width / 4, z],
+        [x + width / 4, z],
+    ];
+    const flocks = [];
+
+    // load two dumpsters and place a flock above each one
+    dumpsterLoader.load('media/dumpster_clean.glb', (gltf) => {
+        for (const [dumpsterX, dumpsterZ] of dumpsterPositions) {
+            const dumpster = gltf.scene.clone(true);
+            dumpster.scale.setScalar(25);
+            dumpster.updateMatrixWorld(true);
+
+            const bounds = new THREE.Box3().setFromObject(dumpster);
+            const groundY = WORLD.heightAt(dumpsterX, dumpsterZ);
+            const dumpsterHeight = bounds.max.y - bounds.min.y;
+            dumpster.position.set(dumpsterX, groundY - bounds.min.y, dumpsterZ);
+            dumpster.traverse((child) => {
+                if (child.isMesh) child.castShadow = true;
+            });
+            scene.add(dumpster);
+
+            // keep the birds above the dumpster roof
+            const flock = renderParticles(
+                20,
+                0x000000,
+                1,
+                dumpsterX,
+                groundY + dumpsterHeight + 30,
+                dumpsterZ,
+                20
+            );
+            scene.add(flock.points);
+            flocks.push(flock);
+        }
+    }, undefined, (error) => {
+        console.error('Failed to load fun zone dumpsters:', error);
+    });
+
+    return {
+        update: () => flocks.forEach((flock) => flock.update()),
+    };
 }
 
 /* Botanical Zone */

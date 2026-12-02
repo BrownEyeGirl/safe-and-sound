@@ -294,7 +294,7 @@ export function generateMap(scene, { seed = 69, counts = {} } = {}) {
       scene.fog = new THREE.FogExp2(color, 0.02);
     },
     */
-    update: (t) => updaters.forEach((fn) => fn(t)),
+    update: (t, flowersCollected) => updaters.forEach((fn) => fn(t, flowersCollected)),
   };
 }
 
