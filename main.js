@@ -17,7 +17,7 @@ import { LUTPass } from 'three/addons/postprocessing/LUTPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 
 // sky 
-import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
+import { EXRLoader } from 'three/addons/loaders/EXRLoader.js';
 
 
 // imported functions 
@@ -95,16 +95,9 @@ let birdsEyeView = false; // toggle for birds eye view camera
 
 // scene
 scene = new THREE.Scene();
-// begin with a warm, clear sky before the fog appears
+// warm, clear sky until the sky texture loads
 scene.background = new THREE.Color(0xF4E98C);
 scene.fog = null;
-// track whether the transition started and its fade progress
-let fogHasComeIn = false;
-let fogTransitionElapsed = 0;
-// blend from warm yellow to dark blue-gray
-const fogTransitionStart = new THREE.Color(0xF4E98C);
-const fogTransitionEnd = new THREE.Color(0x333666);
-const sunTransitionEnd = new THREE.Color(0x8FB8FF);
 
 
 // to see, ambient light 
@@ -164,13 +157,13 @@ const map = generateMap(scene, { seed: 69 });
 
 
   /* Sky  */
-const hdrLoader = new HDRLoader();
-hdrLoader.load('media/sky.hdr', (texture) => {
+const skyLoader = new EXRLoader();
+skyLoader.load('media/sky.exr', (texture) => {
   // Map the 2:1 image onto a 360° sphere
   texture.mapping = THREE.EquirectangularReflectionMapping;
 
   // Set as visible skybox and scene lighting/reflections
-  if (!fogHasComeIn) scene.background = texture;
+  scene.background = texture;
   scene.environment = null;
 });  
 
@@ -308,24 +301,7 @@ const CYBORG_SPEED = 30; // attempt to move cyborhg
 const PLAYER_SPEED = 15; 
   const dt = clock.getDelta();
 
-  // start the sky and fog transition after two flowers are collected
   const collectedFlowerCount = flowers.filter((flower) => flower.collected).length;
-  if (!fogHasComeIn && collectedFlowerCount >= 2) {
-    fogHasComeIn = true;
-    scene.background = fogTransitionStart.clone();
-    scene.fog = new THREE.Fog(fogTransitionStart, 0, 2200);
-  }
-
-  // fade the background and fog to the target color over two seconds
-  if (fogHasComeIn && fogTransitionElapsed < 2) {
-    fogTransitionElapsed = Math.min(2, fogTransitionElapsed + dt);
-    const progress = fogTransitionElapsed / 2;
-    const color = fogTransitionStart.clone().lerp(fogTransitionEnd, progress);
-    scene.background.copy(color);
-    scene.fog.color.copy(color);
-    sun.color.copy(fogTransitionStart).lerp(sunTransitionEnd, progress);
-    scene.fog.far = THREE.MathUtils.lerp(2200, 350, progress);
-  }
 
   //if(!birdsEyeView) {updatePlayer(player, clock.getDelta());} // move the camera based on held keys (if not on birds eye view development mode)
   if(!birdsEyeView) {
