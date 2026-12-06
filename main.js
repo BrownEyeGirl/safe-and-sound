@@ -195,24 +195,45 @@ hdrLoader.load('media/sky.hdr', (texture) => {
   loc.id = "info";
   document.body.appendChild(loc);
 
-  // show the opening dialogue and advance it with space
+  // show the opening dialogue (loaded from dialogue.txt) and advance it with space
   const dialogue = document.createElement('div');
   dialogue.id = 'dialogue';
+  let dialogueLines = [];
   let dialogueStep = 0;
-  dialogue.textContent = "Hello Mae. You've woken up finally, it seems you are the last one here...\n\npress space to continue";
-  document.body.appendChild(dialogue);
+
+  const showDialogueStep = () => {
+    const hint = dialogueStep < dialogueLines.length - 1 ? 'press space to continue' : 'press space to close';
+    dialogue.textContent = `${dialogueLines[dialogueStep]}\n\n${hint}`;
+  };
+
+  fetch('dialogue.txt')
+    .then((res) => {
+      if (!res.ok) throw new Error(`dialogue.txt: ${res.status}`);
+      return res.text();
+    })
+    .then((text) => {
+      // entries are separated by blank lines; lines starting with # are comments
+      dialogueLines = text
+        .split('\n')
+        .filter((line) => !line.trim().startsWith('#'))
+        .join('\n')
+        .split(/\n\s*\n/)
+        .map((entry) => entry.trim())
+        .filter(Boolean);
+      if (!dialogueLines.length) return;
+      showDialogueStep();
+      document.body.appendChild(dialogue);
+    })
+    .catch((err) => console.error('Could not load dialogue:', err));
 
   document.addEventListener('keydown', (event) => {
     if (event.code !== 'Space' || event.repeat || !dialogue.isConnected) return;
     event.preventDefault();
     event.stopImmediatePropagation();
 
-    if (dialogueStep === 0) {
-      dialogueStep = 1;
-      dialogue.textContent = 'I am a cyborg, but I’m a little down, maybe some flowers will cheer me up\n\npress space to continue';
-    } else if (dialogueStep === 1) {
-      dialogueStep = 2;
-      dialogue.textContent = "but watch out for that swamp water.. I'm not sure if its human-friendly\n\npress space to close";
+    if (dialogueStep < dialogueLines.length - 1) {
+      dialogueStep++;
+      showDialogueStep();
     } else {
       dialogue.classList.add('dialogue-fade-out');
       setTimeout(() => dialogue.remove(), 600);
@@ -321,7 +342,7 @@ const PLAYER_SPEED = 15;
       moveMesh(cyborg, dt, CYBORG_SPEED);
       cyborg.position.y = heightAt(cyborg.position.x, cyborg.position.z) + cyborgGroundOffset;
     } else {
-      const playerSpeed = inAcidBelowSurface ? PLAYER_SPEED / 3 : PLAYER_SPEED;
+      const playerSpeed = inAcidBelowSurface ? PLAYER_SPEED * 0.4 : PLAYER_SPEED; // slow mae by 60% in acid
       moveMesh(player, dt, playerSpeed);
       //updatePlayer(player, dt, PLAYER_SPEED);
     }

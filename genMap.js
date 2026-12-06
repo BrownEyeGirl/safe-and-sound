@@ -270,7 +270,7 @@ export function generateMap(scene, { seed = 69, counts = {} } = {}) {
       return acidPools.some(({ mesh, radius }) => {
         const dx = x - mesh.position.x;
         const dz = z - mesh.position.z;
-        return dx * dx + dz * dz <= radius * radius && y - 1 < mesh.position.y;
+        return dx * dx + dz * dz <= radius * radius && y - 1 <= mesh.position.y;
       });
     },
     canOccupy(x, z) { // checks whether a world position is inside a traversable footprint

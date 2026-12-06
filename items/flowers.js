@@ -3,21 +3,21 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mulberry32, heightAt } from '../world.js'
 
 
-export let flowers = []
+export const flowers = [];
 const visibleDist = 100 / 3;
 
 export class Flower {
     constructor(scene, position, model) {
-        this.scene = scene; 
+        this.scene = scene;
         this.collected = false;
         this.mesh = model.clone(true);
-        this.mesh.position.copy(position); // set position 
+        this.mesh.position.copy(position); // set the flower position
         this.mesh.traverse((child) => {
             if (child.isMesh) child.castShadow = true;
         });
         this.scene.add(this.mesh);
 
-        // bounding box 
+        // add a hidden pickup outline
         this.boundingBox = new THREE.BoxHelper(this.mesh, 0x04D9FF);
         this.boundingBox.visible = false;
         this.scene.add(this.boundingBox);
@@ -26,20 +26,20 @@ export class Flower {
     }
 
     getMesh() {
-        return this.mesh; 
+        return this.mesh;
     }
     
     collect() {
-        this.mesh.visible = false; 
-        this.boundingBox.visible = false; 
+        this.mesh.visible = false;
+        this.boundingBox.visible = false;
     }
 }
 
 
 
-/* Spawn flower GLB pickups across a square zone. */
+// spawn flower models across a zone
 export function spawnFlowers(scene, cx, cz, width, depth, count) {
-  const rand = mulberry32(69); // seeded random, same numbers every load
+  const rand = mulberry32(69); // use the same positions each time
   const loader = new GLTFLoader();
 
   loader.load('media/flower.glb', (gltf) => {
@@ -55,6 +55,7 @@ export function spawnFlowers(scene, cx, cz, width, depth, count) {
 
 export function checkFlowerCollection(player, flowers, playerInAcid = false) {
     const playerBounds = new THREE.Box3().setFromObject(player);
+    const playerPosition = player.getWorldPosition(new THREE.Vector3());
 
     for (const flower of flowers) {
 
@@ -62,13 +63,13 @@ export function checkFlowerCollection(player, flowers, playerInAcid = false) {
 
         const flowerBounds = new THREE.Box3().setFromObject(flower.mesh);
 
-        if (player.position.distanceTo(flower.mesh.position) < visibleDist) {
+        if (playerPosition.distanceTo(flower.mesh.position) < visibleDist) {
 
             flower.boundingBox.visible = true;
 
             if (!playerInAcid && playerBounds.intersectsBox(flowerBounds)) {
-                flower.collected = true; 
-                flower.collect() 
+                flower.collected = true;
+                flower.collect();
             }
         }
 

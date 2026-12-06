@@ -1,0 +1,9 @@
+# Opening dialogue, shown one entry at a time (space advances).
+# Separate entries with a blank line. Lines starting with # are ignored.
+# The "press space to continue / close" hint added automatically.
+
+Hello Mae. You've woken up finally, it seems you are the last one here...
+
+I am a cyborg, but I’m a little down, maybe some flowers will cheer me up
+
+but watch out for that swamp water.. I'm not sure if its human-friendly
