@@ -35,8 +35,8 @@ const DEFAULT_COUNTS = { fun: 1, botanical: 2, final: 1 };
 
 // room footprint in world units [width (x), depth (z)]
 const SIZES = {
-  base:       [400, 400],
-  fun:        [500, 400],
+  base:       [600, 600],
+  fun:        [500, 500],
   botanical:  [500, 500],
   final:      [400, 400],
   // danger:     [240, 240],
@@ -45,11 +45,10 @@ const SIZES = {
 const WIDE = 50;    // every path (Mae & Cyborg)
 const NARROW = 10;  // except the ones leading to botanical zones (Mae only)
 
-const RING = { fun: 600, botanical: 1000, final: 1300 }; // distance from the base (r)
+const RING = { fun: 700, botanical: 1000, final: 1300 }; // distance from the base (r), +100 for the bigger cemetery
 const GAP = 80;     // minimum empty space between rooms
 const PATH_GAP = 10;       // minimum empty space between two different hallways
 const EXTEND = 0.01;          // hallways reach this many blocks into each room (1 block = the hallway's width, ensures connection)
-const OFFSETS = [0, 0, 0]; // a hallway can leave its parent from the center or a bit to either side
 const LIMIT = 1950; // keep rooms inside the 4000x4000 map with 100 padding on each side
 const TRIES = 200;  // placement attempts per room
 
@@ -64,7 +63,7 @@ const BUILD = { // sets base for building each zone
 /*  small helpers  */
 const hw = (room) => SIZES[room.type][0] / 2; // half width
 const hd = (room) => SIZES[room.type][1] / 2; // half depth
-const snapTo10 = (value) => Math.round(value / 10) * 10;
+const snapTo10 = (value) => Math.round(value / 10) * 10; // makes sure hallways are sparned in blocks of 10 so they line up with the grid of rooms (easier to use in blender)
 
 // rectangle {x0, x1, z0, z1}, optionally grown by pad
 const rectOf = (room, pad = 0) => ({
@@ -77,49 +76,47 @@ const hit = (a, b) => a.x0 < b.x1 && a.x1 > b.x0 && a.z0 < b.z1 && a.z1 > b.z0;
 const grow = (r, pad) => ({ x0: r.x0 - pad, x1: r.x1 + pad, z0: r.z0 - pad, z1: r.z1 + pad });
 
 // every way to walk from parent p to child c: straight, or an L bending either way.
-// off shifts where the hallway leaves the parent. each option is a list of rectangles that
+// hallways always leave from the centre of the parent. each option is a list of rectangles that
 // reach EXTEND blocks into both rooms, and the two halves of an L meet at the corner without overlapping
-function routes(p, c, w, off) {
+function routes(p, c, w) {
   const ext = w * EXTEND;
   const out = [];
 
-  const seg = (axis, fixed, from, to) => {
+  // padFrom / padTo push the ends out after snapping (used to fill the corner of an L)
+  const seg = (axis, fixed, from, to, padFrom = 0, padTo = 0) => {
     fixed = snapTo10(fixed);
-    from = snapTo10(from);
-    to = snapTo10(to);
+    from = snapTo10(from) + padFrom;
+    to = snapTo10(to) + padTo;
     return axis === 'x'
       ? { x0: Math.min(from, to), x1: Math.max(from, to), z0: fixed - w / 2, z1: fixed + w / 2 }
       : { x0: fixed - w / 2, x1: fixed + w / 2, z0: Math.min(from, to), z1: Math.max(from, to) };
   };
 
-  const z0 = p.z + off; // line a sideways hallway leaves on
-  const x0 = p.x + off; // line an up-down hallway leaves on
+  const z0 = p.z; // line a sideways hallway leaves on
+  const x0 = p.x; // line an up-down hallway leaves on
   const dx = c.x - p.x, dz = c.z - p.z;
   const sx = Math.sign(dx), sz = Math.sign(dz);
   const dz0 = c.z - z0, dx0 = c.x - x0; // distance from the exit line to the child
   const tz = Math.sign(dz0), tx = Math.sign(dx0);
 
-  const sideOk = Math.abs(off) <= hd(p) - w / 2;  // sideways exit stays inside the parent's side
-  const topOk = Math.abs(off) <= hw(p) - w / 2;   // up-down exit stays inside the parent's side
-
   // straight sideways / straight up-down (rooms line up)
-  if (sideOk && Math.abs(dx) > hw(p) + hw(c) && Math.abs(dz0) < hd(c) - w / 2)
+  if (Math.abs(dx) > hw(p) + hw(c) && Math.abs(dz0) < hd(c) - w / 2)
     out.push([seg('x', z0, p.x + sx * (hw(p) - ext), c.x - sx * (hw(c) - ext))]);
-  if (topOk && Math.abs(dz) > hd(p) + hd(c) && Math.abs(dx0) < hw(c) - w / 2)
+  if (Math.abs(dz) > hd(p) + hd(c) && Math.abs(dx0) < hw(c) - w / 2)
     out.push([seg('z', x0, p.z + sz * (hd(p) - ext), c.z - sz * (hd(c) - ext))]);
 
   // L shape: sideways first, then up-down
-  if (sideOk && Math.abs(dx) > hw(p) + w && Math.abs(dz0) > hd(c) + w)
+  if (Math.abs(dx) > hw(p) + w && Math.abs(dz0) > hd(c) + w)
     out.push([
-      seg('x', z0, p.x + sx * (hw(p) - ext), c.x),
-      seg('z', c.x, z0, c.z - tz * (hd(c) - ext)),
+      seg('x', z0, p.x + sx * (hw(p) - ext), c.x, 0, sx * w / 2),  // runs past the turn to cover the corner
+      seg('z', c.x, z0, c.z - tz * (hd(c) - ext), tz * w / 2, 0),  // starts where the first part ends
     ]);
 
   // L shape: up-down first, then sideways
-  if (topOk && Math.abs(dz) > hd(p) + w && Math.abs(dx0) > hw(c) + w)
+  if (Math.abs(dz) > hd(p) + w && Math.abs(dx0) > hw(c) + w)
     out.push([
-      seg('z', x0, p.z + sz * (hd(p) - ext), c.z),
-      seg('x', c.z, x0, c.x - tx * (hw(c) - ext)),
+      seg('z', x0, p.z + sz * (hd(p) - ext), c.z, 0, sz * w / 2),  // runs past the turn to cover the corner
+      seg('x', c.z, x0, c.x - tx * (hw(c) - ext), tx * w / 2, 0),  // starts where the first part ends
     ]);
 
   return out;
@@ -185,9 +182,16 @@ export function generateMap(scene, { seed = 69, counts = {} } = {}) {
       room.x = snapTo10(Math.cos(angle) * dist);
       room.z = snapTo10(Math.sin(angle) * dist);
       room.angle = angle;
+
+      // line the fun zone up with its parent so the hallway runs centre to centre
+      if (room.type === 'fun') {
+        if (Math.abs(room.x - parent.x) > Math.abs(room.z - parent.z)) room.z = parent.z; // mostly sideways: match z
+        else room.x = parent.x;                                                          // mostly up/down: match x
+      }
+
       if (!roomFits(room)) continue;
 
-      const options = OFFSETS.flatMap((off) => routes(parent, room, width, off));
+      const options = routes(parent, room, width);
       const rects = options.find((option) => pathFits(option, parent, room));
       if (!rects) continue;
 

@@ -22,15 +22,27 @@ function showZoneBounds(scene, x, z, width, depth, color) {
 /* Cemetery Zone (spawn point) */ 
 export function cemeteryZone(scene,x,z,width,length) {
    // WORLD.createGround(scene,x,z,width,length,COLORS.baseFloor)
-    WORLD.cemetaryFloor(scene, x, z)
+    //WORLD.cemetaryFloor(scene, x, z)
    // ASSETS.createLamppost(scene,x,z)
     showZoneBounds(scene, x, z, width, length, 0xffffff);
 
-    const size = 400;
+    const size = width; // zone size comes from SIZES.base in genMap.js
     const acid = WORLD.createAcid(scene, x, z, size / 2); // { mesh, update }
     //const walls = createBotanicalWalls(scene,x,z,size / 2) // add to genMap so it accounts for entrance 
-    spawnFlowers(scene, x, z, size, size, 300);
-     WORLD.createHills(scene, x, z, size);
+     spawnFlowers(scene, x, z, size, size, 300); 
+    // hills and tombstones reach 100 further back (+z), so the centre moves back 50
+    const extra = 100;
+    const backZ = z + extra / 2;
+    const depth = length + extra;
+
+    // large hills (height, radius, flat top radius)
+    WORLD.addBigHill(x - size / 2, z + length / 2 + extra, 60, 180, 20); // back left corner
+    WORLD.addBigHill(x + size / 2, z + length / 2 + extra, 60, 180, 20); // back right corner
+    WORLD.addBigHill(x - size / 2, backZ, 60, 180, 20); // middle of the left side
+    WORLD.addBigHill(x + size / 2, backZ, 60, 180, 20); // middle of the right side
+
+    WORLD.createHills(scene, x, backZ, size, 250, depth);
+    WORLD.generateTombstones(scene, x, backZ, size, depth); // grid of tombstones over the hills
 
     return {
         update: (t) => acid.update(t), // runs every frame

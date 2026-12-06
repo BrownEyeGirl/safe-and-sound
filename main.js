@@ -21,7 +21,7 @@ import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 
 
 // imported functions 
-import { heightAt } from './world.js'; // imports terrain helpers
+import { heightAt, isBlocked } from './world.js'; // imports terrain helpers
 import { exportMapBlueprintToGLB } from './exportMap.js';
 import { createPlayer, updatePlayer } from './characters/player.js';
 import { renderParticles } from './boids.js';
@@ -349,6 +349,19 @@ const PLAYER_SPEED = 15;
     // keeps the player inside connected zone and hallway footprints
     // allows movement directly across shared boundaries
     player.getWorldPosition(playerWorld); // reads the player's world position, including when mounted
+
+    // stop at solid objects (tombstones etc): slide along them if only one direction is blocked
+    const moverRadius = mounted ? cyborgWidth / 2 : 1; // half the width of the moving body
+    // (if already overlapping, e.g. after spawning or dismounting, let it walk out)
+    if (isBlocked(mover.position.x, mover.position.z, moverRadius) && !isBlocked(previousX, previousZ, moverRadius)) {
+      const newX = mover.position.x, newZ = mover.position.z;
+      if (!isBlocked(newX, previousZ, moverRadius)) mover.position.z = previousZ;      // keep the x move only
+      else if (!isBlocked(previousX, newZ, moverRadius)) mover.position.x = previousX; // keep the z move only
+      else { mover.position.x = previousX; mover.position.z = previousZ; }             // fully blocked
+      mover.position.y = heightAt(mover.position.x, mover.position.z) + (mounted ? cyborgGroundOffset : 1);
+      player.getWorldPosition(playerWorld);
+    }
+
     if (!map.canOccupy(playerWorld.x, playerWorld.z)) { // detects movement outside all footprints
       mover.position.x = previousX; // restores the previous horizontal position
       mover.position.z = previousZ; // restores the previous depth position

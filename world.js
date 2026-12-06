@@ -15,12 +15,18 @@ const SEED = 69;           // shifts the noise field, so a new seed gives new hi
 const MAX_HEIGHT = 10;     // height of the rolling hills
 const FIELD_RADIUS = 6000; // distance from the center where the ground becomes flat
 
-// Large hills: [x, z, height, radius, flat top radius]
+// Large hills: [x, z, height, radius, flat top radius]. filled in by addBigHill()
 const BIG_HILLS = [
-  [1200, -800, 150, 2050, 100],
-  [-1500, 400, 300, 950, 60],
-  [600, 1500, 380, 600, 150],
+  // old map-wide hills:
+  // [1200, -800, 150, 2050, 100],
+  // [-1500, 400, 300, 950, 60],
+  // [600, 1500, 380, 600, 150],
 ];
+
+// add a large hill; call before createHills so the ground mesh includes it
+export function addBigHill(x, z, height, radius, flat = 0) {
+  BIG_HILLS.push([x, z, height, radius, flat]);
+}
 
 
 /* Random Noise */ 
@@ -117,7 +123,7 @@ export function loadTrees(scene, x, z, width, depth, inset = 100) {
 
 
 // Height added by the big hills at a point
-/*function bigHillsAt(x, z) {
+function bigHillsAt(x, z) {
   let sum = 0;
   for (const [hx, hz, h, r, flat] of BIG_HILLS) {
     const dist = Math.hypot(x - hx, z - hz);
@@ -125,7 +131,7 @@ export function loadTrees(scene, x, z, width, depth, inset = 100) {
     sum += (1 - t) ** 2 * h;
   }
   return sum;
-}*/
+}
 
 // Rolling hills: noise that fades to flat toward FIELD_RADIUS let hills = createHills(); scene.add(hills);
 /*function hillsAt(x, z) {
@@ -142,29 +148,31 @@ export function loadTrees(scene, x, z, width, depth, inset = 100) {
 
 
 
-/* Hill zones: [x, z, half-size]. filled in by createHills() */
+/* Hill zones: [x, z, half-width, half-depth]. filled in by createHills() */
 const HILL_ZONES = [];
 
 // Hills only exist inside a zone: full height at the center, fading to flat at the edge
 export function heightAt(x, z) {
+  const big = bigHillsAt(x, z); // large hills (0 away from them)
+
   let fade = 0;
-  for (const [hx, hz, halfSize] of HILL_ZONES) {
-    const t = Math.min(1, Math.max(Math.abs(x - hx), Math.abs(z - hz)) / halfSize);
+  for (const [hx, hz, halfW, halfD] of HILL_ZONES) {
+    const t = Math.min(1, Math.max(Math.abs(x - hx) / halfW, Math.abs(z - hz) / halfD));
     fade = Math.max(fade, Math.sin(Math.PI * t)); // flat at center and boundary, strongest between them
   }
-  if (fade === 0) return 0; // outside every zone: flat ground
+  if (fade === 0) return big; // outside every zone: no rolling hills
 
-  const n = (perlin(x * 0.06, z * 0.12) + 0.05 * perlin(x * 0.06, z * 0.18)) * 0.5;
-  return n * fade * MAX_HEIGHT;
+  // lower numbers = wider hills (halved to make hills 2x bigger)
+  const n = (perlin(x * 0.03, z * 0.06) + 0.05 * perlin(x * 0.03, z * 0.09)) * 0.5;
+  return big + n * fade * MAX_HEIGHT;
 }
 
 
-/* Hills in a square centered at x,z */
-export function createHills(scene, x = 0, z = 0, size = 500, segments = 250) {
-  const halfSize = size / 2;
-  HILL_ZONES.push([x, z, halfSize]); // register before building so heightAt knows about it
+/* Hills in a rectangle centered at x,z (depth defaults to size, so a square) */
+export function createHills(scene, x = 0, z = 0, size = 500, segments = 250, depth = size) {
+  HILL_ZONES.push([x, z, size / 2, depth / 2]); // register before building so heightAt knows about it
 
-  const geo = new THREE.PlaneGeometry(size, size, segments, segments);
+  const geo = new THREE.PlaneGeometry(size, depth, segments, segments);
   geo.rotateX(-Math.PI / 2); // lay it flat so y is up
 
   const [low, mid, high] = COLORS.hillColors.map((c) => new THREE.Color(c));
@@ -291,50 +299,79 @@ export function generatePlants(scene, x, z, item, count = 50, scale = 10, width 
 
 }
 
-/* Place randomly chosen tombstone models in an aligned grid. */
-export function generateTombstones(scene, x, z, count = 100, scale = 0.5, width = 400, depth = 400) {
+/* Collision: solid boxes the player and cyborg can't walk into */
+const colliders = [];          // world-space Box3s
+const SHOW_COLLIDERS = false;  // set true to see the collision boxes
+
+// make any object solid: adds a box around it to the colliders list
+export function addCollider(scene, object) {
+  object.updateWorldMatrix(true, true); // make sure its position is up to date
+  const box = new THREE.Box3().setFromObject(object);
+  colliders.push(box);
+  if (SHOW_COLLIDERS) scene.add(new THREE.Box3Helper(box, 0xff0000));
+  return box;
+}
+
+// true if a circle of this radius at (x, z) overlaps any collider (ignores height)
+export function isBlocked(x, z, radius = 1) {
+  for (const box of colliders) {
+    if (x + radius > box.min.x && x - radius < box.max.x &&
+        z + radius > box.min.z && z - radius < box.max.z) return true;
+  }
+  return false;
+}
+
+/* Place randomly chosen tombstone models in a grid around (x, z). depth defaults to size */
+export function generateTombstones(scene, x, z, size, depth = size) {
+  const rows = 6;   // number of rows along z (fewer = more space between rows)
+  const cols = 10;  // number of columns (more = denser)
+  const scale = 3;  // size of each tombstone (the model is ~3.4 units tall)
+
   const loader = new GLTFLoader();
   const tombstones = new THREE.Group();
-  const modelPaths = [
-    'media/tombstone_cross.gltf',
-    'media/tombstone_point.gltf',
-    'media/tombstone_round.gltf',
-  ];
 
-  Promise.all(modelPaths.map((path) => loader.loadAsync(path))).then((gltfs) => {
-    const models = gltfs.map((gltf) => gltf.scene);
-    const columns = Math.ceil(Math.sqrt(count * width / depth));
-    const rows = Math.ceil(count / columns);
-    const cellWidth = width / columns;
-    const cellDepth = depth / rows;
+  // spacing between tombstones, so the grid fills the square
+  const spacingX = size / cols;
+  const spacingZ = depth / rows;
 
-    for (let i = 0; i < count; i++) {
-      const column = i % columns;
-      const row = Math.floor(i / columns);
-      const tombstoneX = x - width / 2 + (column + 0.5) * cellWidth;
-      const tombstoneZ = z - depth / 2 + (row + 0.5) * cellDepth;
-      const model = models[Math.floor(Math.random() * models.length)].clone(true);
+  // the glb holds all three tombstones (point, round, cross), so load it once and split it
+  loader.loadAsync('media/tombstones/tombstone-cross.glb').then((gltf) => {
+    const models = gltf.scene.children.map((child) => {
+      const model = child.clone(true);
       model.scale.multiplyScalar(scale);
-      model.updateMatrixWorld(true);
-      const bounds = new THREE.Box3().setFromObject(model);
-      const centerX = (bounds.min.x + bounds.max.x) / 2;
-      const centerZ = (bounds.min.z + bounds.max.z) / 2;
 
-      // center each model in its grid cell and rest its base on the terrain
-      model.position.set(-centerX, -bounds.min.y, -centerZ);
-      model.rotation.y = 0;
-      model.traverse((child) => {
-        if (child.isMesh) child.castShadow = true;
+      // move the model so its base sits at y = 0 and it is centred on x, z
+      const box = new THREE.Box3().setFromObject(model);
+      const center = box.getCenter(new THREE.Vector3());
+      model.position.sub(new THREE.Vector3(center.x, box.min.y, center.z));
+
+      // let it cast shadows
+      model.traverse((mesh) => {
+        if (mesh.isMesh) mesh.castShadow = true;
       });
+      return model;
+    });
 
-      const tombstone = new THREE.Group();
-      tombstone.position.set(tombstoneX, heightAt(tombstoneX, tombstoneZ), tombstoneZ);
-      tombstone.add(model);
-      tombstones.add(tombstone);
+    for (let row = 0; row < rows; row++) {
+      for (let col = 0; col < cols; col++) {
+        // start at the corner, then step across by spacing
+        const tx = x - size / 2 + (col + 0.5) * spacingX;
+        const tz = z - depth / 2 + (row + 0.5) * spacingZ;
+
+        // pick a random model and copy it into its own holder
+        const model = models[Math.floor(Math.random() * models.length)];
+        const tombstone = new THREE.Group();
+        tombstone.add(model.clone(true));
+
+        // y is the ground height at this x, z
+        tombstone.position.set(tx, heightAt(tx, tz), tz);
+        tombstones.add(tombstone);
+
+        // make it solid so the player and cyborg can't walk through it
+        addCollider(scene, tombstone);
+      }
     }
-  }).catch((error) => {
-    console.error('Failed to load tombstone model:', error);
-  });
+  }).catch((error) => console.error('failed to load tombstones:', error));
 
   scene.add(tombstones);
   return tombstones;
