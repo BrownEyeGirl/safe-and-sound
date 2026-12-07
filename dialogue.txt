@@ -2,8 +2,17 @@
 # Separate entries with a blank line. Lines starting with # are ignored.
 # The "press space to continue / close" hint added automatically.
 
-Hello Mae. You've woken up finally, it seems you are the last one here...
+Cyborg: Hello Mae. You've woken up finally, it seems you are the last one here...
 
-I am a cyborg, but I’m a little down, maybe some flowers will cheer me up
+Cyborg: I tried to stop the Last Burial, but I was only able to protect you Mae. 
 
-but watch out for that swamp water.. I'm not sure if its human-friendly
+Cyborg: It was so depressing, some flowers will cheer me up. Can you bring me flowers Mae? 
+
+Cyborg: You should watch out for that swamp water though.. I'm not sure if its human-friendly
+
+
+# After 10 flowers are collected 
+
+Cyborg: Thank you for the flowers. Lets walk around.. 
+
+dfsdf

@@ -500,7 +500,7 @@ window.addEventListener('keydown', (e) => {
 
   if (!mounted) {
     const collectedFlowerCount = flowers.filter((flower) => flower.collected).length;
-    if (collectedFlowerCount <= 1) return; // need 10 flowers to mount the cyborg
+    if (collectedFlowerCount < 10) return; // Mae must collect 10 flowers before mounting the cyborg
     if (player.position.distanceTo(cyborg.position) > mount_rad) return;
     mount();
   } else {

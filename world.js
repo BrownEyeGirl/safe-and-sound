@@ -12,7 +12,7 @@ import * as COLORS from './style/colors.js';
 import { ImprovedNoise } from 'three/addons/math/ImprovedNoise.js';
 
 const SEED = 69;           // shifts the noise field, so a new seed gives new hills
-const MAX_HEIGHT = 10;     // height of the rolling hills
+const MAX_HEIGHT = 6;      // height of the rolling hills (lower = more subtle)
 const FIELD_RADIUS = 6000; // distance from the center where the ground becomes flat
 
 // Large hills: [x, z, height, radius, flat top radius]. filled in by addBigHill()
@@ -301,14 +301,25 @@ export function generatePlants(scene, x, z, item, count = 50, scale = 10, width 
 
 /* Collision: solid boxes the player and cyborg can't walk into */
 const colliders = [];          // world-space Box3s
-const SHOW_COLLIDERS = false;  // set true to see the collision boxes
+export let showCollision = false; // collision boxes start hidden (toggle in main.js)
+
+// show/hide every collision box (anything tagged userData.collisionBox)
+export function setCollisionVisible(scene, on) {
+  showCollision = on;
+  scene.traverse((obj) => {
+    if (obj.userData.collisionBox) obj.visible = on;
+  });
+}
 
 // make any object solid: adds a box around it to the colliders list
 export function addCollider(scene, object) {
   object.updateWorldMatrix(true, true); // make sure its position is up to date
   const box = new THREE.Box3().setFromObject(object);
   colliders.push(box);
-  if (SHOW_COLLIDERS) scene.add(new THREE.Box3Helper(box, 0xff0000));
+  const helper = new THREE.Box3Helper(box, 0xff0000); // red outline
+  helper.userData.collisionBox = true;
+  helper.visible = showCollision;
+  scene.add(helper);
   return box;
 }
 
@@ -323,9 +334,9 @@ export function isBlocked(x, z, radius = 1) {
 
 /* Place randomly chosen tombstone models in a grid around (x, z). depth defaults to size */
 export function generateTombstones(scene, x, z, size, depth = size) {
-  const rows = 6;   // number of rows along z (fewer = more space between rows)
-  const cols = 10;  // number of columns (more = denser)
-  const scale = 3;  // size of each tombstone (the model is ~3.4 units tall)
+  const rows = 20;  // number of rows along z (fewer = more space between rows)
+  const cols = 34;  // number of columns (more = denser)
+  const scale = 1.5; // size of each tombstone (the model is ~3.4 units tall)
 
   const loader = new GLTFLoader();
   const tombstones = new THREE.Group();

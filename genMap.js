@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { mulberry32 } from './world.js';
+import { mulberry32, showCollision } from './world.js';
 import { cemeteryZone, funZone, botanicalZone, finalZone } from './zones.js';
 
 /*
@@ -247,7 +247,10 @@ export function generateMap(scene, { seed = 69, counts = {} } = {}) {
         new THREE.Vector3(r.x0, 0, r.z0),
         new THREE.Vector3(r.x1, 60, r.z1)
       );
-      scene.add(new THREE.Box3Helper(bounds, 0xffff00));
+      const helper = new THREE.Box3Helper(bounds, 0xffff00);
+      helper.userData.collisionBox = true; // shown/hidden by the collision toggle
+      helper.visible = showCollision;
+      scene.add(helper);
     }
   }
 

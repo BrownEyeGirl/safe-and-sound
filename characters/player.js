@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { heightAt } from '../world.js'; // imports the hightAt function, gets Z at specific x,y
 import { moveMesh } from '../cameraControls.js'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 
 const MOVE_SPEED = 50;       // units per second
@@ -21,15 +22,70 @@ window.addEventListener('keyup', (e) => {
 });
 
 
+// load mae's texture files
+const textureLoader = new THREE.TextureLoader();
+const loadMaeTexture = (file, isColor = false) => {
+  const texture = textureLoader.load(`media/${file}`);
+  texture.flipY = false; // gltf models expect textures not flipped
+  if (isColor) texture.colorSpace = THREE.SRGBColorSpace; // so colours aren't washed out
+  return texture;
+};
+
+const maeMaterial = new THREE.MeshStandardMaterial({
+  map: loadMaeTexture('satin_fabric_05-07_color.jpg', true),                                    // colour
+  normalMap: loadMaeTexture('satin_fabric_05-07_normal.jpg'),                                    // surface bumps
+  roughnessMap: loadMaeTexture('satin_fabric_05-07_metallic-satin_fabric_05-07_roughness.png'), // shininess
+  metalness: 0,      // not metal, so it doesn't go dark with no reflections
+  side: THREE.DoubleSide,
+});
+
+let mixer = null;      // plays mae's animations
+let walkAction = null; // the walk cycle
+
 export function createPlayer(scene) {
-  const player = new THREE.Mesh(
-    new THREE.BoxGeometry(2, 4, 2),
-    new THREE.MeshBasicMaterial({ color: 0xffffff })
-  );
+  // empty holder that moves around; mae's model goes inside it once loaded
+  const player = new THREE.Group();
   player.position.set(0, 0, 200);
   player.position.y = heightAt(player.position.x, player.position.z)+1;
   scene.add(player);
+
+  new GLTFLoader().load('media/mae.glb', (gltf) => {
+    const mae = gltf.scene;
+    mae.rotation.y = 0; // facing forward (-z) as the model is
+    mae.position.y = -1;      // player.y is ground + 1, so drop her feet onto the ground
+    mae.traverse((child) => {
+      if (child.isMesh) {
+        child.castShadow = true;
+        child.material = maeMaterial; // the exported materials have no textures, so use ours
+      }
+    });
+    player.add(mae);
+
+    // set up the walk animation, paused until she moves
+    mixer = new THREE.AnimationMixer(mae);
+    const clip = THREE.AnimationClip.findByName(gltf.animations, 'Walk') ?? gltf.animations[0];
+    if (!clip) {
+      console.warn('mae has no walk animation');
+      return;
+    }
+    walkAction = mixer.clipAction(clip);
+    walkAction.play();
+    walkAction.paused = true;
+  }, undefined, (error) => console.error('failed to load mae:', error));
+
   return player;
+}
+
+// call every frame: walks while moving, stands still otherwise
+export function animatePlayer(dt, moving) {
+  if (!mixer || !walkAction) return; // model hasn't loaded yet (or has no animation)
+  if (moving) {
+    walkAction.paused = false;
+  } else if (!walkAction.paused) {
+    walkAction.paused = true;
+    walkAction.time = 0; // go back to the first frame when she stops
+  }
+  mixer.update(dt);
 }
 
 export function updatePlayer(player, dt, MOVE_SPEED = 50) {
