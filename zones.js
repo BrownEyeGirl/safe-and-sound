@@ -3,6 +3,7 @@
 import * as WORLD from './world.js';
 import { spawnFlowers } from './items/flowers.js';
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as ASSETS from './assets.js';
 import * as COLORS from './style/colors.js';
 
@@ -57,6 +58,24 @@ export function cemeteryZone(scene,x,z,width,length) {
 export function funZone(scene,x,z, width, length) {
     WORLD.createGround(scene,x,z,width,length,COLORS.funFloor)
     showZoneBounds(scene, x, z, width, length, 0xff8800);
+
+    const loader = new GLTFLoader();
+    loader.load(
+        new URL('./media/church.gltf', import.meta.url).href,
+        (gltf) => {
+            const church = gltf.scene;
+            church.position.set(x, 0, z);
+            church.traverse((child) => {
+                if (child.isMesh) {
+                    child.castShadow = true;
+                    child.receiveShadow = true;
+                }
+            });
+            scene.add(church);
+        },
+        undefined,
+        (error) => console.error('Failed to load church model:', error)
+    );
 }
 
 /* Botanical Zone */
