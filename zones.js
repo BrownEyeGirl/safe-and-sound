@@ -32,7 +32,7 @@ export function cemeteryZone(scene,x,z,width,length) {
     const size = width; // zone size comes from SIZES.base in genMap.js
     const acid = WORLD.createAcid(scene, x, z, size / 2); // { mesh, update }
     //const walls = createBotanicalWalls(scene,x,z,size / 2) // add to genMap so it accounts for entrance 
-     spawnFlowers(scene, x, z, size, size, 300); 
+     spawnFlowers(scene, x, z, size, size, 10); 
     // hills and tombstones reach 100 further back (+z), so the centre moves back 50
     const extra = 100;
     const backZ = z + extra / 2;

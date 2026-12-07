@@ -44,7 +44,7 @@ const clock = new THREE.Clock();
 let rig; // current camera rig, can be attached/detached when switchign meshes 
 let cyborgGroundOffset = 0;
 const playerWorld = new THREE.Vector3();
-const FLOWERS_NEEDED = 1; // TEMPORARY: set back to 10 when done testing
+const FLOWERS_NEEDED = 10;
 const ACID_DEPTH = 0.1; // how far below the acid surface her feet must be to count (tweak in decimals)
 
 // use mae's feet (not her logged position) when checking whether she is standing in acid
@@ -420,7 +420,7 @@ const PLAYER_SPEED = 15;
     checkFlowerCollection(player, flowers, playerInAcid); 
     const collectedCount = flowers.filter((flower) => flower.collected).length;
     if (collectedCount >= FLOWERS_NEEDED) showFlowerRewardDialogue?.();
-    loc.textContent = `x: ${playerWorld.x.toFixed(1)}\nz: ${playerWorld.z.toFixed(1)}\ny: ${playerWorld.y.toFixed(1)}\nflowers: ${collectedCount}`;
+    loc.textContent = `x: ${playerWorld.x.toFixed(1)}\nz: ${playerWorld.z.toFixed(1)}\ny: ${playerWorld.y.toFixed(1)}\nflowers: ${collectedCount}/${FLOWERS_NEEDED}`;
     map.update(clock.getElapsedTime(), collectedFlowerCount);
     birds.update(playerWorld); // birds take off when mae gets close
   }
