@@ -48,6 +48,7 @@ export function cemeteryZone(scene,x,z,width,length) {
     WORLD.generateTombstones(scene, x, backZ, size, depth); // grid of tombstones over the hills
 
     return {
+        acid, // { mesh, radius } so the map can check if mae is standing in it
         update: (t) => acid.update(t), // runs every frame
     };
 

@@ -39,10 +39,13 @@ export function updateCamera(camera, dt) {
 
 
 export function attachCamera(mounted, camera, target, domElement = document.body, options = {}) {
-  let { pitchMin = 0.5, pivotHeight = 7, radius = 10, startPitch = 0.5 } = options;
+  // pivotX/pivotZ move the orbit point off the target's centre (e.g. into the cyborg's chamber)
+  // lockPitch stops the mouse tilting the camera up/down, so it stays fixed behind the target
+  let { pitchMin = 0.5, pivotHeight = 7, radius = 10, startPitch = 0.5,
+        pivotX = 0, pivotZ = 0, lockPitch = false } = options;
 
   const pivot = new THREE.Object3D();
-  pivot.position.set(0, pivotHeight, 0);
+  pivot.position.set(pivotX, pivotHeight, pivotZ);
   target.add(pivot);
   pivot.add(camera);
   camera.position.set(0, 0, radius);
@@ -54,6 +57,7 @@ export function attachCamera(mounted, camera, target, domElement = document.body
   const onMouseMove = (e) => {
     if (document.pointerLockElement === domElement) {
       target.rotation.y -= e.movementX * MOUSE_SENSITIVITY;
+      if (lockPitch) return; // camera stays locked at its starting tilt
       pitch -= e.movementY * MOUSE_SENSITIVITY;
       pitch = Math.max(-1.2, Math.min(pitchMin, pitch));
       pivot.rotation.x = pitch;

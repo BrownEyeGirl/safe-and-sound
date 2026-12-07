@@ -44,15 +44,17 @@ const clock = new THREE.Clock();
 let rig; // current camera rig, can be attached/detached when switchign meshes 
 let cyborgGroundOffset = 0;
 const playerWorld = new THREE.Vector3();
-const playerBox = new THREE.Box3();
+const FLOWERS_NEEDED = 1; // TEMPORARY: set back to 10 when done testing
+const ACID_DEPTH = 0.1; // how far below the acid surface her feet must be to count (tweak in decimals)
 
-// mae's position is logged at the middle of her body, so use the bottom of her
-// model (her feet) when checking whether she is standing in acid
+// use mae's feet (not her logged position) when checking whether she is standing in acid
 function isPlayerInAcid() {
   player.getWorldPosition(playerWorld);
-  playerBox.setFromObject(player);
-  const feetY = playerBox.isEmpty() ? playerWorld.y - 1 : playerBox.min.y; // model not loaded yet: fall back
-  return map.isUnderAcid(playerWorld.x, feetY, playerWorld.z);
+  if (mounted) return false; // riding the cyborg keeps her out of the acid
+  const feetY = playerWorld.y - 1; // player.y is ground + 1, so her feet are 1 below it
+  // isUnderAcid subtracts 1 itself, so add it back: she's in acid when her feet are
+  // at least ACID_DEPTH below the acid surface
+  return map.isUnderAcid(playerWorld.x, feetY + 1 + ACID_DEPTH, playerWorld.z);
 }
 let mounted = false;
 let currentZone = null;
@@ -136,6 +138,9 @@ scene.add(sun);
 
 const sunriseFill = new THREE.HemisphereLight(0xFFE4BE, 0x6D5038, 0.8);
 scene.add(sunriseFill);
+
+const paleYellowAmbient = new THREE.AmbientLight(0xFFF6C8, 0.25); // slight pale yellow ambient light
+scene.add(paleYellowAmbient);
 
 
 import { generateMap } from './genMap.js';
@@ -308,9 +313,8 @@ skyLoader.load('media/sky.exr', (texture) => {
 
     camera = new THREE.PerspectiveCamera(105, window.innerWidth / window.innerHeight, 0.4, 5000);
     const target = mounted ? cyborg : player;
-    rig = attachCamera(mounted, camera, target, document.body, {
-      pivotHeight: mounted ? cyborgHeight : 7,
-    });
+    rig = attachCamera(mounted, camera, target, document.body,
+      mounted ? CHAMBER_CAMERA : { pivotHeight: 7 });
     loc.hidden = false;
   }
 
@@ -357,7 +361,7 @@ const PLAYER_SPEED = 15;
       moveMesh(cyborg, dt, CYBORG_SPEED);
       cyborg.position.y = heightAt(cyborg.position.x, cyborg.position.z) + cyborgGroundOffset;
     } else {
-      const playerSpeed = inAcidBelowSurface ? PLAYER_SPEED * 0.4 : PLAYER_SPEED; // slow mae by 60% in acid
+      const playerSpeed = inAcidBelowSurface ? PLAYER_SPEED * 0.15 : PLAYER_SPEED; // slow mae by 85% in acid
       moveMesh(player, dt, playerSpeed);
       //updatePlayer(player, dt, PLAYER_SPEED);
     }
@@ -404,7 +408,7 @@ const PLAYER_SPEED = 15;
     const playerInAcid = isPlayerInAcid();
     checkFlowerCollection(player, flowers, playerInAcid); 
     const collectedCount = flowers.filter((flower) => flower.collected).length;
-    if (collectedCount >= 10) showFlowerRewardDialogue?.();
+    if (collectedCount >= FLOWERS_NEEDED) showFlowerRewardDialogue?.();
     loc.textContent = `x: ${playerWorld.x.toFixed(1)}\nz: ${playerWorld.z.toFixed(1)}\ny: ${playerWorld.y.toFixed(1)}\nflowers: ${collectedCount}`;
     map.update(clock.getElapsedTime(), collectedFlowerCount);
     birds.update(playerWorld); // birds take off when mae gets close
@@ -526,7 +530,7 @@ window.addEventListener('keydown', (e) => {
 
   if (!mounted) {
     const collectedFlowerCount = flowers.filter((flower) => flower.collected).length;
-    if (collectedFlowerCount < 10) return; // Mae must collect 10 flowers before mounting the cyborg
+    if (collectedFlowerCount < FLOWERS_NEEDED) return; // Mae must collect FLOWERS_NEEDED flowers before mounting the cyborg
     if (player.position.distanceTo(cyborg.position) > mount_rad) return;
     mount();
   } else {
@@ -534,19 +538,30 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
+// where mae's feet go inside the cyborg's chamber, relative to the cyborg's centre
+// (the cyborg's origin is its middle, cyborgHeight/2 above the ground). tweak to fit the model
+const CHAMBER = { x: 0, y: -3, z: 0 };
+
+// camera locked just behind mae inside the chamber. the mouse still turns the cyborg left/right
+const CHAMBER_CAMERA = {
+  pivotX: CHAMBER.x,
+  pivotHeight: CHAMBER.y + 5, // around mae's head
+  pivotZ: CHAMBER.z,
+  radius: 4,          // how far behind her the camera sits (keep it inside the chamber)
+  startPitch: -0.15,  // slightly above, looking down past her
+  lockPitch: true,
+};
+
 function mount() {
   rig.detach();                          // camera + controls off the player
   cyborg.rotation.y = player.rotation.y; // so the view doesn't jump
   cyborg.add(player);                    // player rides as a child of the cyborg
-  player.position.set(cyborgWidth/3, cyborgHeight - 30, 0); // 30 lower so she sits on the cyborg
+  player.position.set(CHAMBER.x, CHAMBER.y + 1, CHAMBER.z); // stand her in the chamber (+1: player.y is feet + 1)
   // The player inherits the cyborg's world rotation as a child. Keep its
   // local rotation neutral so the rotation is not applied twice.
   player.rotation.set(0, 0, 0);
   cyborgGroundOffset = cyborg.position.y - heightAt(cyborg.position.x, cyborg.position.z);
-  rig = attachCamera(mounted,camera, cyborg, document.body, {
-    pivotHeight: cyborgHeight,
-    //radius: cyborgHeight * 1.5,
-  });
+  rig = attachCamera(mounted, camera, cyborg, document.body, CHAMBER_CAMERA);
   mounted = true;
 }
  
