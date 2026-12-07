@@ -74,6 +74,15 @@ export function funZone(scene,x,z, width, length) {
                 }
             });
             scene.add(church);
+
+            // the walkway: solid for mae on foot, but the cyborg can drive up onto it
+            const walkway = church.getObjectByName('church-walkway');
+            if (walkway) {
+                WORLD.addCollider(scene, walkway); // blocks mae (only checked when she's on foot)
+                WORLD.addWalkable(walkway);        // the cyborg follows its surface height
+            } else {
+                console.warn('church walkway not found');
+            }
         },
         undefined,
         (error) => console.error('Failed to load church model:', error)

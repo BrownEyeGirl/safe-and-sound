@@ -8,7 +8,7 @@ Cyborg: I tried to stop the Last Burial, but I was only able to protect you Mae.
 
 Cyborg: It was so depressing, some flowers will cheer me up. Can you bring me flowers Mae? 
 
-Cyborg: You should watch out for that swamp water though.. I'm not sure if its human-friendly
+Cyborg: You should watch out for that swamp water though.. I'm not sure if its human-friendly..(use arrow keys to navigate)
 
 
 # After 10 flowers are collected 

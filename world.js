@@ -323,6 +323,28 @@ export function addCollider(scene, object) {
   return box;
 }
 
+/* Walkable surfaces (e.g. the church walkway): the cyborg can drive up onto them */
+const walkables = [];
+const downRay = new THREE.Raycaster();
+const rayStart = new THREE.Vector3();
+const rayDown = new THREE.Vector3(0, -1, 0);
+
+export function addWalkable(object) {
+  object.updateWorldMatrix(true, true);
+  walkables.push(object);
+}
+
+// ground height including walkable surfaces: the higher of the terrain and any walkway under (x, z)
+export function groundAt(x, z) {
+  let y = heightAt(x, z);
+  if (walkables.length === 0) return y;
+  rayStart.set(x, 10000, z);
+  downRay.set(rayStart, rayDown);
+  const hit = downRay.intersectObjects(walkables, true)[0]; // closest hit = top surface
+  if (hit && hit.point.y > y) y = hit.point.y;
+  return y;
+}
+
 // true if a circle of this radius at (x, z) overlaps any collider (ignores height)
 export function isBlocked(x, z, radius = 1) {
   for (const box of colliders) {

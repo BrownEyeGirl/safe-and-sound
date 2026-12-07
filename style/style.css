@@ -66,6 +66,7 @@ h1 {
   left:10px; 
   background:rgba(0,0,0,0.9); 
   padding:10px; 
+  border-radius: 12px;
   white-space: pre-line;
 }
 
@@ -79,6 +80,7 @@ h1 {
   padding: 18px;
   color: black;
   background: rgba(230, 230, 250, 0.9); /* lavender */
+  border-radius: 16px;
   font-family: "Redaction 50", monospace, monospace;
   font-size: 1.1em;
   line-height: 1.5;

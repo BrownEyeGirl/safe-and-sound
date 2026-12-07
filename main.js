@@ -21,7 +21,7 @@ import { EXRLoader } from 'three/addons/loaders/EXRLoader.js';
 
 
 // imported functions 
-import { heightAt, isBlocked, setCollisionVisible } from './world.js'; // imports terrain helpers
+import { heightAt, groundAt, isBlocked, setCollisionVisible } from './world.js'; // imports terrain helpers
 import { exportMapBlueprintToGLB } from './exportMap.js';
 import { createPlayer, updatePlayer, animatePlayer } from './characters/player.js';
 import { renderParticles, groundFlock } from './boids.js';
@@ -57,6 +57,7 @@ function isPlayerInAcid() {
   return map.isUnderAcid(playerWorld.x, feetY + 1 + ACID_DEPTH, playerWorld.z);
 }
 let mounted = false;
+let onWalkway = false; // true while mae is on foot on top of the church walkway (after dismounting there)
 let currentZone = null;
 let showFlowerRewardDialogue = null;
 let flowerRewardDialogueShown = false;
@@ -357,12 +358,22 @@ const PLAYER_SPEED = 15;
     const mover = mounted ? cyborg : player; // selects the body that receives movement
     const previousX = mover.position.x; // saves the starting horizontal position
     const previousZ = mover.position.z; // saves the starting depth position
-    if (mounted) {
+    // no walking while a dialogue box is open (it's removed once it fades out)
+    const dialogueBox = document.getElementById('dialogue');
+    const dialogueOpen = dialogueBox && !dialogueBox.classList.contains('dialogue-fade-out');
+    if (dialogueOpen) {
+      // stay put
+    } else if (mounted) {
       moveMesh(cyborg, dt, CYBORG_SPEED);
-      cyborg.position.y = heightAt(cyborg.position.x, cyborg.position.z) + cyborgGroundOffset;
+      cyborg.position.y = groundAt(cyborg.position.x, cyborg.position.z) + cyborgGroundOffset; // groundAt: the cyborg can drive up the church walkway
     } else {
       const playerSpeed = inAcidBelowSurface ? PLAYER_SPEED * 0.15 : PLAYER_SPEED; // slow mae by 85% in acid
       moveMesh(player, dt, playerSpeed);
+      if (onWalkway) { // she got off the cyborg on the walkway: stay on its surface until she steps off
+        const walkwayY = groundAt(player.position.x, player.position.z);
+        if (walkwayY > heightAt(player.position.x, player.position.z)) player.position.y = walkwayY + 1;
+        else onWalkway = false; // back on the terrain
+      }
       //updatePlayer(player, dt, PLAYER_SPEED);
     }
     // keeps the player inside connected zone and hallway footprints
@@ -378,7 +389,7 @@ const PLAYER_SPEED = 15;
       if (!isBlocked(newX, previousZ, moverRadius)) mover.position.z = previousZ;      // keep the x move only
       else if (!isBlocked(previousX, newZ, moverRadius)) mover.position.x = previousX; // keep the z move only
       else { mover.position.x = previousX; mover.position.z = previousZ; }             // fully blocked
-      mover.position.y = heightAt(mover.position.x, mover.position.z) + (mounted ? cyborgGroundOffset : 1);
+      mover.position.y = (onWalkway ? groundAt : heightAt)(mover.position.x, mover.position.z) + (mounted ? cyborgGroundOffset : 1);
       player.getWorldPosition(playerWorld);
     }
 
@@ -386,8 +397,8 @@ const PLAYER_SPEED = 15;
       mover.position.x = previousX; // restores the previous horizontal position
       mover.position.z = previousZ; // restores the previous depth position
       mover.position.y = mounted // selects the correct ground height for the active body
-        ? heightAt(previousX, previousZ) + cyborgGroundOffset // restores the mounted cyborg's riding height
-        : heightAt(previousX, previousZ) + 1; // places the body back on the terrain
+        ? groundAt(previousX, previousZ) + cyborgGroundOffset // restores the mounted cyborg's riding height
+        : (onWalkway ? groundAt : heightAt)(previousX, previousZ) + 1; // places the body back on the terrain (or walkway)
     } // finishes the movement rollback
 
     // play mae's walk animation only while she is actually moving on foot
@@ -560,7 +571,7 @@ function mount() {
   // The player inherits the cyborg's world rotation as a child. Keep its
   // local rotation neutral so the rotation is not applied twice.
   player.rotation.set(0, 0, 0);
-  cyborgGroundOffset = cyborg.position.y - heightAt(cyborg.position.x, cyborg.position.z);
+  cyborgGroundOffset = cyborg.position.y - groundAt(cyborg.position.x, cyborg.position.z);
   rig = attachCamera(mounted, camera, cyborg, document.body, CHAMBER_CAMERA);
   mounted = true;
 }
@@ -573,7 +584,10 @@ function dismount() {
     .applyAxisAngle(new THREE.Vector3(0, 1, 0), cyborg.rotation.y);
   player.position.x = cyborg.position.x + dismountOffset.x;
   player.position.z = cyborg.position.z + dismountOffset.z;
-  player.position.y = heightAt(player.position.x, player.position.z) + 1;
+  // land on top of the walkway if she gets off there, otherwise on the terrain
+  const ground = groundAt(player.position.x, player.position.z);
+  onWalkway = ground > heightAt(player.position.x, player.position.z);
+  player.position.y = ground + 1;
   player.rotation.copy(cyborg.rotation)
   rig = attachCamera(mounted,camera, player, document.body, {
     pivotHeight: 7,
