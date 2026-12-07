@@ -44,8 +44,20 @@ const clock = new THREE.Clock();
 let rig; // current camera rig, can be attached/detached when switchign meshes 
 let cyborgGroundOffset = 0;
 const playerWorld = new THREE.Vector3();
+const playerBox = new THREE.Box3();
+
+// mae's position is logged at the middle of her body, so use the bottom of her
+// model (her feet) when checking whether she is standing in acid
+function isPlayerInAcid() {
+  player.getWorldPosition(playerWorld);
+  playerBox.setFromObject(player);
+  const feetY = playerBox.isEmpty() ? playerWorld.y - 1 : playerBox.min.y; // model not loaded yet: fall back
+  return map.isUnderAcid(playerWorld.x, feetY, playerWorld.z);
+}
 let mounted = false;
 let currentZone = null;
+let showFlowerRewardDialogue = null;
+let flowerRewardDialogueShown = false;
 
 /* Items */ 
 let trees = "media/pine_tree_low-poly/scene.gltf";
@@ -199,6 +211,7 @@ skyLoader.load('media/sky.exr', (texture) => {
   let dialogueLines = [];
   let dialogueStep = 0;
 
+  let rewardDialogueLine = '';
   const showDialogueStep = () => {
     const hint = dialogueStep < dialogueLines.length - 1 ? 'press space to continue' : 'press space to close';
     dialogue.textContent = `${dialogueLines[dialogueStep]}\n\n${hint}`;
@@ -219,10 +232,22 @@ skyLoader.load('media/sky.exr', (texture) => {
         .map((entry) => entry.trim())
         .filter(Boolean);
       if (!dialogueLines.length) return;
+      rewardDialogueLine = dialogueLines[4] ?? '';
+      dialogueLines = dialogueLines.slice(0, 4);
       showDialogueStep();
       document.body.appendChild(dialogue);
     })
     .catch((err) => console.error('Could not load dialogue:', err));
+
+  showFlowerRewardDialogue = () => {
+    if (!rewardDialogueLine || flowerRewardDialogueShown) return;
+    flowerRewardDialogueShown = true;
+    dialogueLines = [rewardDialogueLine];
+    dialogueStep = 0;
+    dialogue.classList.remove('dialogue-fade-out');
+    showDialogueStep();
+    if (!dialogue.isConnected) document.body.appendChild(dialogue);
+  };
 
   document.addEventListener('keydown', (event) => {
     if (event.code !== 'Space' || event.repeat || !dialogue.isConnected) return;
@@ -323,7 +348,7 @@ const PLAYER_SPEED = 15;
 
     // attemtp to move player and cyborg 
     player.getWorldPosition(playerWorld);
-    const inAcidBelowSurface = map.isUnderAcid(playerWorld.x, playerWorld.y, playerWorld.z);
+    const inAcidBelowSurface = isPlayerInAcid();
 
     const mover = mounted ? cyborg : player; // selects the body that receives movement
     const previousX = mover.position.x; // saves the starting horizontal position
@@ -376,9 +401,10 @@ const PLAYER_SPEED = 15;
     //const t = clock.getElapsedTime();
     //botanical.update(t);
 
-    const playerInAcid = map.isUnderAcid(playerWorld.x, playerWorld.y, playerWorld.z);
+    const playerInAcid = isPlayerInAcid();
     checkFlowerCollection(player, flowers, playerInAcid); 
     const collectedCount = flowers.filter((flower) => flower.collected).length;
+    if (collectedCount >= 10) showFlowerRewardDialogue?.();
     loc.textContent = `x: ${playerWorld.x.toFixed(1)}\nz: ${playerWorld.z.toFixed(1)}\ny: ${playerWorld.y.toFixed(1)}\nflowers: ${collectedCount}`;
     map.update(clock.getElapsedTime(), collectedFlowerCount);
     birds.update(playerWorld); // birds take off when mae gets close
@@ -512,7 +538,7 @@ function mount() {
   rig.detach();                          // camera + controls off the player
   cyborg.rotation.y = player.rotation.y; // so the view doesn't jump
   cyborg.add(player);                    // player rides as a child of the cyborg
-  player.position.set(cyborgWidth/3, cyborgHeight, 0);
+  player.position.set(cyborgWidth/3, cyborgHeight - 30, 0); // 30 lower so she sits on the cyborg
   // The player inherits the cyborg's world rotation as a child. Keep its
   // local rotation neutral so the rotation is not applied twice.
   player.rotation.set(0, 0, 0);

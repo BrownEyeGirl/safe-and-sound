@@ -64,7 +64,8 @@ export function funZone(scene,x,z, width, length) {
         new URL('./media/church.gltf', import.meta.url).href,
         (gltf) => {
             const church = gltf.scene;
-            church.position.set(x, 0, z);
+            church.position.set(x - 60, 0, z + 150); // 60 left, 150 forward (towards the camera)
+            church.scale.set(11, 11, 11); // 10 * 1.1 (10% bigger)
             church.traverse((child) => {
                 if (child.isMesh) {
                     child.castShadow = true;

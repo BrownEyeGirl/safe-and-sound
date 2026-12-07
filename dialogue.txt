@@ -13,6 +13,5 @@ Cyborg: You should watch out for that swamp water though.. I'm not sure if its h
 
 # After 10 flowers are collected 
 
-Cyborg: Thank you for the flowers. Lets walk around.. 
+Cyborg: Thank you for the flowers. Lets walk around.. (press space to ride Cyborg) 
 
-dfsdf

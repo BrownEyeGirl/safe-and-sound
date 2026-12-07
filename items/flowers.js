@@ -11,7 +11,7 @@ export class Flower {
         this.scene = scene;
         this.collected = false;
         this.mesh = model.clone(true);
-        this.mesh.scale.multiplyScalar(0.5); // half size
+        this.mesh.scale.multiplyScalar(0.25); // quarter size
         this.mesh.position.copy(position); // set the flower position
         this.mesh.traverse((child) => {
             if (child.isMesh) child.castShadow = true;
