@@ -13,6 +13,8 @@ function showZoneBounds(scene, x, z, width, depth, color) {
         new THREE.Vector3(x + width / 2, 60, z + depth / 2)
     );
     const helper = new THREE.Box3Helper(box, color);
+    helper.userData.collisionBox = true; // shown/hidden by the collision toggle
+    helper.visible = WORLD.showCollision;
     scene.add(helper);
     return helper;
 }
@@ -36,10 +38,10 @@ export function cemeteryZone(scene,x,z,width,length) {
     const depth = length + extra;
 
     // large hills (height, radius, flat top radius)
-    WORLD.addBigHill(x - size / 2, z + length / 2 + extra, 60, 180, 20); // back left corner
-    WORLD.addBigHill(x + size / 2, z + length / 2 + extra, 60, 180, 20); // back right corner
-    WORLD.addBigHill(x - size / 2, backZ, 60, 180, 20); // middle of the left side
-    WORLD.addBigHill(x + size / 2, backZ, 60, 180, 20); // middle of the right side
+    WORLD.addBigHill(x - size / 2, z + length / 2 + extra, 20, 90, 10); // back left corner
+    WORLD.addBigHill(x + size / 2, z + length / 2 + extra, 20, 90, 10); // back right corner
+    WORLD.addBigHill(x - size / 2, backZ, 20, 90, 10); // middle of the left side
+    WORLD.addBigHill(x + size / 2, backZ, 20, 90, 10); // middle of the right side
 
     WORLD.createHills(scene, x, backZ, size, 250, depth);
     WORLD.generateTombstones(scene, x, backZ, size, depth); // grid of tombstones over the hills

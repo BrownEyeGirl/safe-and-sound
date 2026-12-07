@@ -42,6 +42,13 @@ class Boid {
 
     this.flock(avoids);
     this.pos.add(this.vel);
+
+    // don't fly through the ground
+    const floor = heightAt(this.pos.x, this.pos.z) + 0.5;
+    if (this.pos.y < floor) {
+      this.pos.y = floor;
+      this.vel.y = Math.abs(this.vel.y); // bounce back up
+    }
   }
 
   flock(avoids) {
@@ -177,6 +184,51 @@ export function renderParticles(count, col, weight, x, y, z, r) {
       positions[i * 3] = b.pos.x;
       positions[i * 3 + 1] = b.pos.y;
       positions[i * 3 + 2] = b.pos.z;
+    });
+    geometry.attributes.position.needsUpdate = true;
+  }
+
+  return { points, update };
+}
+
+/* Birds that sit still on the ground until mae gets close, then fly up and flock */
+export function groundFlock(count, col, weight, x, z, spread = 60, flyHeight = 50, triggerDist = 80) {
+  const center = new THREE.Vector3(x, heightAt(x, z) + flyHeight, z); // where they flock once flying
+  const radius = Math.hypot(spread, flyHeight) + 40; // big enough that sitting birds start inside it
+  const boids = [];
+  const positions = new Float32Array(count * 3);
+
+  for (let i = 0; i < count; i++) {
+    // random spot in a circle on the ground
+    const angle = Math.random() * Math.PI * 2;
+    const dist = Math.sqrt(Math.random()) * spread;
+    const bx = x + Math.cos(angle) * dist;
+    const bz = z + Math.sin(angle) * dist;
+    const boid = new Boid(new THREE.Vector3(bx, heightAt(bx, bz) + 0.5, bz), center, radius);
+    boid.vel.set(0, 0, 0); // sitting still
+    boids.push(boid);
+    positions.set([boid.pos.x, boid.pos.y, boid.pos.z], i * 3);
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  const points = new THREE.Points(geometry, new THREE.PointsMaterial({ size: weight, color: col }));
+  points.frustumCulled = false;
+
+  let active = false;
+
+  // call every frame with mae's world position
+  function update(playerPos) {
+    if (!active) {
+      // wake up when mae is close (ignores height)
+      if (Math.hypot(playerPos.x - x, playerPos.z - z) > triggerDist) return;
+      active = true;
+      boids.forEach((b) => b.vel.set(Math.random() - 0.5, 1 + Math.random(), Math.random() - 0.5)); // jump up
+    }
+
+    boids.forEach((b, i) => {
+      b.go(boids, []);
+      positions.set([b.pos.x, b.pos.y, b.pos.z], i * 3);
     });
     geometry.attributes.position.needsUpdate = true;
   }

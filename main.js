@@ -21,10 +21,10 @@ import { EXRLoader } from 'three/addons/loaders/EXRLoader.js';
 
 
 // imported functions 
-import { heightAt, isBlocked } from './world.js'; // imports terrain helpers
+import { heightAt, isBlocked, setCollisionVisible } from './world.js'; // imports terrain helpers
 import { exportMapBlueprintToGLB } from './exportMap.js';
-import { createPlayer, updatePlayer } from './characters/player.js';
-import { renderParticles } from './boids.js';
+import { createPlayer, updatePlayer, animatePlayer } from './characters/player.js';
+import { renderParticles, groundFlock } from './boids.js';
 import { createCyborg, cyborgHeight, cyborgWidth } from './characters/cyborg.js'; 
 import { attachCamera, moveMesh } from './cameraControls.js';
 
@@ -37,6 +37,7 @@ import * as COLORS from './style/colors.js';
 ///
 let scene, renderer, controls, camera, player, cyborg,loc;
 let flock; // global variable for the flock of birds
+let birds; // cemetery birds that wake up when mae is near
 const clock = new THREE.Clock();
 
 // move cyborg and player mesh 
@@ -183,6 +184,10 @@ skyLoader.load('media/sky.exr', (texture) => {
   );
   rig = attachCamera(mounted, camera, player);
 
+  /* Birds sitting in the cemetery, they fly up when mae gets close */
+  birds = groundFlock(40, 0x000000, 2, map.spawn.x - 100, map.spawn.z - 100); // count, colour, size, x, z
+  scene.add(birds.points);
+
   /* Player Position Display */
   loc = document.createElement('div');
   loc.id = "info";
@@ -244,11 +249,20 @@ skyLoader.load('media/sky.exr', (texture) => {
   viewToggle.append(viewCheckbox, ' Bird’s-eye view');
   document.body.appendChild(viewToggle);
 
+  /* Collision boxes toggle */
+  const collisionToggle = document.createElement('label');
+  collisionToggle.style.cssText = 'position:fixed;top:55px;right:10px;z-index:10;padding:10px;background:rgba(0,0,0,0.8);color:white;font:16px sans-serif;cursor:pointer;';
+  collisionToggle.addEventListener('click', (event) => event.stopPropagation());
+  const collisionCheckbox = document.createElement('input');
+  collisionCheckbox.type = 'checkbox';
+  collisionCheckbox.addEventListener('change', () => setCollisionVisible(scene, collisionCheckbox.checked));
+  collisionToggle.append(collisionCheckbox, ' Collision boxes');
+  document.body.appendChild(collisionToggle);
 
   /* Export map blueprint button */
   const exportMapButton = document.createElement('button');
   exportMapButton.textContent = 'Export Map Blueprint GLB';
-  exportMapButton.style.cssText = 'position:fixed;top:55px;right:10px;z-index:10;padding:10px;cursor:pointer;';
+  exportMapButton.style.cssText = 'position:fixed;top:100px;right:10px;z-index:10;padding:10px;cursor:pointer;';
   exportMapButton.addEventListener('click', () => {
     exportMapBlueprintToGLB(scene, 'map-blueprint.glb');
   });
@@ -329,7 +343,8 @@ const PLAYER_SPEED = 15;
     // stop at solid objects (tombstones etc): slide along them if only one direction is blocked
     const moverRadius = mounted ? cyborgWidth / 2 : 1; // half the width of the moving body
     // (if already overlapping, e.g. after spawning or dismounting, let it walk out)
-    if (isBlocked(mover.position.x, mover.position.z, moverRadius) && !isBlocked(previousX, previousZ, moverRadius)) {
+    // the cyborg is big enough to step over tombstones, so only mae is blocked
+    if (!mounted && isBlocked(mover.position.x, mover.position.z, moverRadius) && !isBlocked(previousX, previousZ, moverRadius)) {
       const newX = mover.position.x, newZ = mover.position.z;
       if (!isBlocked(newX, previousZ, moverRadius)) mover.position.z = previousZ;      // keep the x move only
       else if (!isBlocked(previousX, newZ, moverRadius)) mover.position.x = previousX; // keep the z move only
@@ -345,6 +360,10 @@ const PLAYER_SPEED = 15;
         ? heightAt(previousX, previousZ) + cyborgGroundOffset // restores the mounted cyborg's riding height
         : heightAt(previousX, previousZ) + 1; // places the body back on the terrain
     } // finishes the movement rollback
+
+    // play mae's walk animation only while she is actually moving on foot
+    const playerMoving = !mounted && (player.position.x !== previousX || player.position.z !== previousZ);
+    animatePlayer(dt, playerMoving);
    
     player.getWorldPosition(playerWorld);
     const zone = map.getZoneAt(playerWorld.x, playerWorld.z);
@@ -362,6 +381,7 @@ const PLAYER_SPEED = 15;
     const collectedCount = flowers.filter((flower) => flower.collected).length;
     loc.textContent = `x: ${playerWorld.x.toFixed(1)}\nz: ${playerWorld.z.toFixed(1)}\ny: ${playerWorld.y.toFixed(1)}\nflowers: ${collectedCount}`;
     map.update(clock.getElapsedTime(), collectedFlowerCount);
+    birds.update(playerWorld); // birds take off when mae gets close
   }
 
   //zones.update(clock.getElapsedTime());
